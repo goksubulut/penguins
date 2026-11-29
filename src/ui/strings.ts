@@ -57,6 +57,12 @@ export const S = {
     minimax: 'Minimax',
     alphabeta: 'Alpha-beta',
     sameMove: (p: number) => `Aynı hamle, %${p} daha az düşünerek`,
+    tree: 'Arama ağacı',
+    treeHint: 'Bir hamleye tıkla: oyuncunun cevapları açılır',
+    treeMore: (n: number) => `+${n} hamle daha`,
+    treePruned: (shown: number, total: number) =>
+      `İlk iki seviyede ${shown} budanmış dal var (bütün aramada ${total.toLocaleString('tr-TR')})`,
+    treeTT: 'hafızadan',
     sameValue: (p: number) => `Aynı puan, %${p} daha az düşünerek`,
     comment: (v: number, decisive: boolean) =>
       decisive

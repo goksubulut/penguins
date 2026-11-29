@@ -11,8 +11,8 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Varlık manifesti (`src/ui/assets/specs.ts`): Bölüm 4'teki her dosya için kayıt + placeholder
 - ✅ Dosya `public/assets/<klasör>/<ad>.svg|png|webp` olarak gelince kod değişmeden kullanılır (`virtual:asset-list`)
 - ✅ README
-- ⬜ GitHub Pages'in repo ayarlarından açılması (Settings → Pages → Source: GitHub Actions) — **senin yapman gerekiyor**
-- ⬜ Kabul: boş uygulama Pages linkinde açılıyor (main'e merge sonrası)
+- ✅ GitHub Pages açıldı (Source: GitHub Actions, `github-pages` environment'ına `main` eklendi)
+- ✅ Kabul: uygulama https://goksubulut.github.io/penguins/ adresinde yayında
 - ✅ Kabul: `npm run dev`, `npm test`, `npm run build` sorunsuz
 
 ## Aşama 1 — Oyun motoru ✅
@@ -51,11 +51,16 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: panel kapalıyken AI hızı değişmiyor (arama hep worker'da ve aynı trace modunda; panel sadece çizimi etkiler)
 - ⬜ Kabul: panel sayıları bench ile aynı (bench pozisyonu oyunda kurulup elle karşılaştırılacak)
 
-## Aşama 6 — Katman 2: Üst ağaç ⬜
+## Aşama 6 — Katman 2: Üst ağaç ✅
 
-- ⬜ `TreeView`: kök + 2 seviye (summary trace'ten), "+N hamle daha" kutusu, tıklayınca açılma
-- ⬜ △/▽ düğümler, α/β rozeti, budananlar gri + makas, seçilen yol yeşil
-- ⬜ Hover → hayalet önizleme, beliriş animasyonu (~1 sn)
+- ✅ `ai/tree.ts`: trace'ten ağacı kuran saf fonksiyon (Eğitim Modu da kullanacak) + testleri
+- ✅ `TreeView`: kök + 2 seviye (summary trace'ten), en fazla 8 satır + "+N hamle daha" kutusu, tıklayınca açılma
+- ✅ △ MAX / ▽ MIN / kare yaprak, α/β etiketi, budananlar gri kesikli + makas, seçilen yol yeşil
+- ✅ Hover → AI'ın düşündüğü pozisyon tahtada hayalet penguenlerle önizlenir
+- ✅ Beliriş animasyonu: düğümler arama sırasıyla ~1 sn'de belirir, en son yeşil yol yanar
+- ✅ Kabul: ağaçtaki yeşil yol = AI'ın oynadığı hamle (`tests/tree.test.ts` + tarayıcıda kontrol)
+- ✅ Kabul: budanan düğümler gri ve makas ikonlu; ilk iki seviyedeki sayı ≤ toplam sayaç (testte kontrol), panelde ikisi birlikte yazıyor
+- Not: Düğüm şekli AIMA'daki gibi **sıranın kimde olduğuna** göre: 1. seviye (oyuncunun sırası) ▽, 2. seviye △. Planın 8.2'sindeki "cevaplar (MIN ▽)" ifadesi hamleyi yapanı kastediyor; 4.8'deki tabloya uyuldu.
 
 ## Aşama 7 — Katman 3: Hayalet Penguenler + Bölge haritası 🟡
 
@@ -87,7 +92,7 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 
 ## Plandan sapmalar / kararlar
 
-- **Branch:** Bu oturumda tüm iş `claude/lucid-allen-hailcq` branch'inde; aşama başına ayrı branch/PR yerine. İstersen PR açarım.
+- **Branch:** Aşama 0–5 tek branch'te yapılıp `main`'e alındı; Aşama 6'dan itibaren her aşama kendi `phase-N-…` branch'inde + PR.
 - **"Kim başlasın":** Bölüm 3.1'de "Rastgele" var ama Bölüm 11 "rastgele seçenek yok" diyor → sadece Ben / AI.
 - **Ses aç/kapa butonu:** Bölüm 4.9 "ses yok" dediği için menüye konmadı.
 - **Transposition table bench'te:** Bu oyunda bir transposition için bir penguenin 3 hamle yapması gerekiyor (≥ 6 ply), bu yüzden bench varsayılan derinliği 6. Derinlik 4'te TT fark yaratmaz.

@@ -379,7 +379,7 @@ button {
 
 /* --- mind panel --- */
 .mind-panel {
-  width: 340px;
+  width: 390px;
   flex-shrink: 0;
   background: var(--panel-bg);
   border-radius: 24px;
@@ -394,19 +394,21 @@ button {
 .counters {
   list-style: none;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   display: grid;
-  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .counters b {
-  font-size: 18px;
+  font-size: 16px;
 }
 .score {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 6px 12px;
   border-radius: 14px;
   background: var(--ice-100);
 }
@@ -485,4 +487,56 @@ button {
 .compare-sentence {
   font-weight: 800;
   color: var(--best-path);
+}
+
+.tree-view {
+  margin-top: 16px;
+}
+.tree-view h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--text-900);
+}
+.tree-view svg {
+  display: block;
+  overflow: visible;
+}
+.tree-label {
+  font: 700 13px var(--font-body);
+  fill: var(--text-900);
+}
+.tree-label.best,
+.tree-value.best {
+  fill: var(--best-path);
+}
+.tree-label.pruned {
+  fill: var(--pruned);
+  text-decoration: line-through;
+}
+.tree-ab {
+  font: 10px var(--font-body);
+  fill: var(--text-500);
+  font-variant-numeric: tabular-nums;
+}
+.tree-value {
+  font: 800 13px var(--font-body);
+  fill: var(--text-900);
+  font-variant-numeric: tabular-nums;
+}
+.tree-note {
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+.board-stack {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 1 / 1.15;
+}
+.board-stack .board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.board.hidden {
+  visibility: hidden;
 }

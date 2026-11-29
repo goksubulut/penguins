@@ -5,6 +5,9 @@ import type { AiMoveRecord } from '../../state/gameStore';
 import type { SearchStats } from '../../ai/stats';
 import { S } from '../strings';
 import { CountUp } from './CountUp';
+import { TreeView } from './TreeView';
+import type { TraceEvent } from '../../ai/trace';
+import type { Move } from '../../engine';
 import { Icon } from './IconButton';
 import { useState } from 'react';
 import { sameMove } from '../../ai/ordering';
@@ -26,9 +29,22 @@ interface Props {
   history: AiMoveRecord[];
   /** Position + settings for the "compare with minimax" button. */
   compare: { state: GameState; depth: number; eval: EvalName } | null;
+  /** Summary trace of the last search + the move played (tree, layer 2). */
+  tree: { key: number; trace: TraceEvent[]; played: Move | null } | null;
+  onPreview: (moves: Move[] | null) => void;
 }
 
-export function MindPanel({ stats, value, thinking, liveDepth, showTT, history, compare }: Props) {
+export function MindPanel({
+  stats,
+  value,
+  thinking,
+  liveDepth,
+  showTT,
+  history,
+  compare,
+  tree,
+  onPreview,
+}: Props) {
   const decisive = value !== null && Math.abs(value) > WIN / 2;
   return (
     <aside className="mind-panel">
@@ -92,6 +108,15 @@ export function MindPanel({ stats, value, thinking, liveDepth, showTT, history, 
           </span>
           <span className="score-comment">{S.mind.comment(value, decisive)}</span>
         </div>
+      )}
+      {tree && stats && !thinking && (
+        <TreeView
+          key={tree.key}
+          trace={tree.trace}
+          played={tree.played}
+          totalPruned={stats.prunedChildren}
+          onPreview={onPreview}
+        />
       )}
       {history.length > 1 && <ScoreLine history={history} />}
       {compare && !thinking && <Compare key={compare.state.hash} {...compare} />}
