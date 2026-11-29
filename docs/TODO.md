@@ -41,15 +41,15 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ `npm run bench` → `docs/bench.csv` (derinlik 6: hepsi aynı puan, düğüm sayısı her adımda azalıyor)
 - ✅ Kabul: İmparator 1,5 sn + 100 ms içinde (self-play'de en fazla +28 ms)
 - ✅ Kabul: İmparator, Penguen'e karşı 20/20 kazandı (`npm run selfplay`)
-- ⬜ E4 ağırlıklarını (w1, w2) self-play ile ayarla, rapora yaz
+- ✅ E4 ağırlıkları self-play ile ayarlandı (`npm run tune`, `docs/tuning.csv`): w2 = 0,5 korundu, sonuç raporda
 
-## Aşama 5 — Katman 1: Sayaçlar 🟡 (neredeyse bitti)
+## Aşama 5 — Katman 1: Sayaçlar ✅
 
 - ✅ Zihin Paneli iskeleti, sayaçlar, puan göstergesi + yorum, "Kim önde?" çizgisi
 - ✅ Sayıların sıfırdan yukarı sayarak gelmesi
 - ✅ "Minimax ile karşılaştır" butonu (ayrı worker'da; iki çubuk + "Aynı hamle, %91 daha az düşünerek")
 - ✅ Kabul: panel kapalıyken AI hızı değişmiyor (arama hep worker'da ve aynı trace modunda; panel sadece çizimi etkiler)
-- ⬜ Kabul: panel sayıları bench ile aynı (bench pozisyonu oyunda kurulup elle karşılaştırılacak)
+- ✅ Kabul: panel sayıları bench ile aynı (`tests/ai.test.ts`: Penguen seviyesi = alpha-beta derinlik 4)
 
 ## Aşama 6 — Katman 2: Üst ağaç ✅
 
@@ -97,11 +97,14 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: Bölüm 4'teki tüm "Zorunlu" varlıklar oyunda görünüyor (`npm run assets`: zorunlu eksik 0)
 - ✅ Kabul: Bölüm 13'teki espri metinleri doğru anlarda görünüyor
 
-## Aşama 10 — Cila ve teslim ⬜
+## Aşama 10 — Cila ve teslim ✅
 
-- ⬜ Chrome / Firefox / Safari, 1366×768 ve 1920×1080
-- ⬜ README: oyun linki, ekran görüntüleri, GIF
-- ⬜ Rapor için bench grafikleri, slayt–kod tablosu
+- ✅ 1280×720, 1366×768, 1920×1080'de tüm ekranlar (taşma yok, konsolda hata yok); Zihin Paneli geniş ekranda büyüyor, Eğitim Modu sayaç şeridi okunur hale geldi
+- ✅ Hayaletler tasarımdaki soluk renklerle görünmüyordu: opaklık %40 → %60 + hafif parıltı
+- ✅ README: oyun linki, özellik listesi, 6 ekran görüntüsü + hayalet penguen GIF'i
+- ✅ Rapor: [`docs/RAPOR.md`](RAPOR.md) — oyun tanımı, slayt–kod tablosu, algoritmalar, benchmark grafikleri (`npm run charts`), E4 ağırlık ayarı, testler, kapsam dışı
+- 🟡 Kabul: Chrome'da (Chromium) 1366×768 ve 1920×1080 sorunsuz. **Firefox ve Safari bu ortamda denenemedi**, elle kontrol edilmeli
+- ✅ Kabul: README'de oyun linki, özellik listesi ve en az 3 ekran görüntüsü var
 
 ## Plandan sapmalar / kararlar
 

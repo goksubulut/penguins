@@ -128,3 +128,15 @@ describe('ai: territory BFS', () => {
     expect(t.red).toBe(t.blue);
   });
 });
+
+describe('ai: Mind Panel numbers = benchmark numbers', () => {
+  it('Penguen level reports the same node / prune counts as plain alpha-beta depth 4', () => {
+    for (const { state } of TEST_POSITIONS.slice(0, 10)) {
+      const panel = search({ state, level: LEVELS.penguen, traceMode: 'summary' }).stats;
+      const st = emptyStats();
+      alphaBeta(state, { depth: 4, evaluator: E1, stats: st });
+      expect(panel.nodes).toBe(st.nodes);
+      expect(panel.prunedChildren).toBe(st.prunedChildren);
+    }
+  });
+});

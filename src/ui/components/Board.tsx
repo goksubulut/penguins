@@ -222,10 +222,10 @@ export function Board(props: BoardProps) {
       <svg viewBox={`0 ${-TOP} ${W} ${W + TOP}`} role="img" aria-label="Oyun tahtası">
         {hasFrame ? (
           <rect
-            x={PAD - 6}
-            y={PAD - 6}
-            width={n * TILE + 12}
-            height={n * TILE + 12}
+            x={PAD + 4}
+            y={PAD + 4}
+            width={n * TILE - 8}
+            height={n * TILE - 8}
             fill="var(--sea-900)"
             opacity={0.5}
           />

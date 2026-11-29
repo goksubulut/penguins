@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "bench": "tsx scripts/bench.ts",
     "assets": "tsx scripts/assets.ts",
-    "selfplay": "tsx scripts/selfplay.ts"
+    "selfplay": "tsx scripts/selfplay.ts",
+    "tune": "tsx scripts/tune.ts",
+    "charts": "tsx scripts/charts.ts"
   },
   "dependencies": {
     "framer-motion": "^14.14.0",
