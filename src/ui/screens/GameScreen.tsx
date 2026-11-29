@@ -297,8 +297,19 @@ function EndModal(props: {
   const fmt = (n: number) => n.toLocaleString('tr-TR');
   return (
     <Modal>
-      {art && <img className="end-art" src={art} alt="" />}
-      <h2 className="end-title">{title}</h2>
+      {playerWon || hotseat ? (
+        <div
+          className={`end-ribbon${art ? ' has-art' : ''}`}
+          style={art ? { backgroundImage: `url(${art})` } : undefined}
+        >
+          <h2 className="end-title">{title}</h2>
+        </div>
+      ) : (
+        <>
+          {art && <img className="end-art" src={art} alt="" />}
+          <h2 className="end-title">{title}</h2>
+        </>
+      )}
       {!hotseat && !playerWon && <p className="end-sub">{S.puns.slip}</p>}
       <dl className="end-stats">
         <dt>{S.end.totalMoves}</dt>

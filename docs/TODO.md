@@ -87,15 +87,14 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: her pozisyonda ve her iki derinlikte minimax'ın düğüm sayısı ≥ alpha-beta'nınki
 - ⬜ (İyi olur) "Sen tahmin et" alt modu
 
-## Aşama 9 — Tasarımların entegrasyonu 🟡 (1. part geldi)
+## Aşama 9 — Tasarımların entegrasyonu ✅
 
-- ✅ `scripts/import_assets.py`: ham dosyalar → saydam, küçültülmüş WebP (sahte dama deseni silme, kadraj, kare şeritleri). 75 MB → 2 MB
-- ✅ 1. part (32 dosya): tüm penguen pozları, hayaletler, karolar (buz ×3, çatlama 4 kare, delik, hedef), arka planlar (oyun, menü, paralaks ×2, aurora), tahta çerçevesi, su sıçraması (6 kare), buz parçacıkları, kar tanesi, kayma yolu noktası
-- ✅ Tahta çerçevesi 9-slice olarak çiziliyor; su sıçraması düşme anında; menüde aurora + kar; oyun ve Eğitim Modunda hafif sallanan paralaks katmanları
-- ✅ Espri metinleri: Waddle I Do Now?, Slip Happens, Cold Feet, No Floe Zone
-- ✅ Nasıl Oynanır modalı
-- 🎨 2. part bekleniyor: logo, seviye kartları, sıra rozetleri, Nasıl Oynanır görselleri, ikonlar, kazanma/kaybetme başlıkları, panel/modal çerçeveleri, buton dokusu (`npm run assets` eksikleri listeler)
-- ⬜ Kabul: Bölüm 4'teki tüm "Zorunlu" varlıklar oyunda görünüyor (2. part sonrası)
+- ✅ `scripts/import_assets.py`: ham dosyalar → saydam, küçültülmüş WebP. Sahte dama desenini siler (ızgara + kare kare yerel ton tahmini, kapalı alanlar, yarı saydam parlamalar için color-to-alpha ve yumuşatma), penguen pozlarını tek kadrajla kırpar, kare şeritlerini böler. 90 MB ham dosya → ~2,5 MB
+- ✅ 1. part (32 dosya): penguen pozları, hayaletler, karolar, arka planlar, tahta çerçevesi, su sıçraması, buz parçacıkları, kar tanesi, kayma yolu noktası
+- ✅ 2. part (15 dosya): logo, seviye kartları, sıra rozetleri, Nasıl Oynanır görselleri, kazanma/kaybetme başlıkları, panel ve modal çerçeveleri (9-slice), buton dokusu
+- ✅ 17 ikon: tasarımcının hayalet ikonu tarzında, tek renk çizgi SVG (`public/assets/icons`), CSS ile renklenir
+- ✅ Tahta çerçevesi 9-slice; su sıçraması; menüde aurora + kar; hafif sallanan paralaks katmanları; boşta göz kırpma
+- ✅ Kabul: Bölüm 4'teki tüm "Zorunlu" varlıklar oyunda görünüyor (`npm run assets`: zorunlu eksik 0)
 - ✅ Kabul: Bölüm 13'teki espri metinleri doğru anlarda görünüyor
 
 ## Aşama 10 — Cila ve teslim ⬜

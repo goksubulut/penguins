@@ -131,8 +131,8 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 48px 24px;
+  gap: 16px;
+  padding: 24px 24px;
   background-image:
     var(--bg-menu),
     linear-gradient(180deg, #cfe9f6 0%, #9fd0e8 55%, var(--sea-700) 56%, var(--sea-900) 100%);
@@ -733,15 +733,14 @@ button {
   mix-blend-mode: screen;
 }
 .scene-layer {
-  background-size: auto 100% !important;
-  background-repeat: repeat-x;
+  inset: 0 -40px !important;
 }
 .scene-layer.far {
-  animation: drift 160s linear infinite;
+  animation: sway 26s ease-in-out infinite alternate;
   opacity: 0.9;
 }
 .scene-layer.near {
-  animation: drift 70s linear infinite reverse;
+  animation: sway 14s ease-in-out infinite alternate-reverse;
 }
 .flake {
   position: absolute;
@@ -751,12 +750,12 @@ button {
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
-@keyframes drift {
+@keyframes sway {
   from {
-    background-position-x: 0;
+    transform: translateX(-24px);
   }
   to {
-    background-position-x: -1920px;
+    transform: translateX(24px);
   }
 }
 @keyframes aurora {
@@ -786,4 +785,59 @@ button {
   .flake {
     display: none;
   }
+}
+
+/* --- part-2 UI art --- */
+.btn,
+.icon-btn,
+.level-card {
+  position: relative;
+  overflow: hidden;
+}
+.btn::after,
+.icon-btn::after,
+.level-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--btn-texture, none);
+  background-size: 256px;
+  mix-blend-mode: multiply;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.end-ribbon {
+  margin: -8px auto 4px;
+}
+.end-ribbon.has-art {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  width: 420px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.end-ribbon.has-art .end-title {
+  margin: -16px 0 0;
+  color: var(--team-blue);
+  font-size: 34px;
+}
+.end-art {
+  display: block;
+  margin: -10px auto 0;
+  max-height: 170px;
+}
+.menu-logo img {
+  max-height: 150px;
+  filter: drop-shadow(0 6px 12px rgba(11, 46, 69, 0.25));
+}
+.level-card img {
+  width: 112px;
+  height: 112px;
+}
+.turn img {
+  width: 44px;
+  height: 44px;
 }

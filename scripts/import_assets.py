@@ -175,6 +175,8 @@ def background_model(a: np.ndarray):
 
 def remove_checker(im: Image.Image, tol: float = 12, neutral: int = 8) -> Image.Image:
     """Opaque artwork on a checkerboard: binary mask, border-connected, 4-connectivity."""
+    if has_real_alpha(im):
+        return im.convert("RGBA")
     rgba = im.convert("RGBA")
     a = np.asarray(rgba)[:, :, :3].astype(np.int16)
     model = background_model(a)
@@ -191,9 +193,21 @@ def remove_checker(im: Image.Image, tol: float = 12, neutral: int = 8) -> Image.
     border_ids = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     border_ids = border_ids[border_ids > 0]
     bg = np.isin(lab, border_ids)
+    # enclosed checker areas (e.g. inside the letters of the logo): a component that holds
+    # BOTH grey levels is checkerboard; the dark islands inside a penguin body hold only one
+    near_lo = neutral_px & (np.abs(lum - lo) <= tol)
+    near_hi = neutral_px & (np.abs(lum - hi) <= tol)
+    lab2, n2 = ndimage.label(near_lo | near_hi)  # grid-independent
+    if n2:
+        idx = np.arange(1, n2 + 1)
+        size = ndimage.sum(np.ones_like(lab2), lab2, idx)
+        f_lo = ndimage.sum(near_lo, lab2, idx) / size
+        f_hi = ndimage.sum(near_hi, lab2, idx) / size
+        enclosed = (size >= a.shape[0] * a.shape[1] * 0.0004) & (f_lo >= 0.2) & (f_hi >= 0.2)
+        bg |= np.isin(lab2, idx[enclosed])
     # peel checker pixels hugging the outline (one square deep at most)
-    loose = neutral_px & (np.abs(lum - expected) <= tol * 1.6)
-    for _ in range(4):
+    loose = neutral_px & ((np.abs(lum - expected) <= tol * 1.6) | (np.abs(lum - lo) <= tol) | (np.abs(lum - hi) <= tol))
+    for _ in range(6):
         ring = ndimage.binary_dilation(bg, iterations=1) & ~bg
         bg |= ring & loose
     fg = ~bg
@@ -209,6 +223,23 @@ def remove_checker(im: Image.Image, tol: float = 12, neutral: int = 8) -> Image.
     out = np.asarray(rgba).copy()
     out[:, :, 3] = np.asarray(alpha)
     return Image.fromarray(out)
+
+
+def smooth_translucent(im: Image.Image, sigma: float) -> Image.Image:
+    """Wash the leftover checker modulation out of translucent areas (glows, thin water):
+    blur premultiplied colour + alpha there, keep opaque parts crisp."""
+    a = np.asarray(im.convert("RGBA")).astype(np.float32) / 255.0
+    alpha = a[:, :, 3]
+    pre = a[:, :, :3] * alpha[:, :, None]
+    blur = lambda x: ndimage.gaussian_filter(x, sigma)
+    b_alpha = blur(alpha)
+    b_pre = np.dstack([blur(pre[:, :, c]) for c in range(3)])
+    w = np.clip((0.97 - blur(alpha)) / 0.35, 0, 1)
+    out_a = alpha * (1 - w) + b_alpha * w
+    out_pre = pre * (1 - w[:, :, None]) + b_pre * w[:, :, None]
+    rgb = out_pre / np.maximum(out_a[:, :, None], 1e-4)
+    out = np.dstack([np.clip(rgb, 0, 1), out_a]) * 255
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
 def unmix_known_colour(im: Image.Image) -> Image.Image:
@@ -280,6 +311,58 @@ def save(im: Image.Image, d: str, name: str, quality: int = 86):
     return p
 
 
+def has_real_alpha(im: Image.Image) -> bool:
+    if im.mode not in ("RGBA", "LA"):
+        return False
+    a = np.asarray(im.getchannel("A"))
+    return (a[:4] < 16).mean() > 0.5 or (a[:, :4] < 16).mean() > 0.5
+
+
+def crop_coloured(im: Image.Image) -> Image.Image:
+    """Crop to the rows/columns that are mostly coloured (not checkerboard grey)."""
+    a = np.asarray(im.convert("RGB")).astype(np.int16)
+    col = (a.max(2) - a.min(2)) > 30
+    rows = np.flatnonzero(col.mean(1) > 0.92)
+    cols = np.flatnonzero(col.mean(0) > 0.92)
+    if len(rows) == 0 or len(cols) == 0:
+        return im.convert("RGBA")
+    return im.convert("RGBA").crop((cols[0], rows[0], cols[-1] + 1, rows[-1] + 1))
+
+
+def smooth_backdrop(im: Image.Image) -> Image.Image:
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    lum = a.mean(2)
+    tiles = lum > 165
+    dark_art = ndimage.binary_dilation(lum < 45, iterations=6)  # e.g. the penguin's black body
+    art = ndimage.binary_dilation(tiles | dark_art, iterations=2)
+    backdrop = ~art
+    sigma = max(a.shape) / 60
+    w = ndimage.gaussian_filter(backdrop.astype(np.float32), sigma)
+    smooth = np.dstack([ndimage.gaussian_filter(a[:, :, c] * backdrop, sigma) for c in range(3)]) / np.maximum(w, 1e-3)[:, :, None]
+    soft = ndimage.gaussian_filter(backdrop.astype(np.float32), 1.5)[:, :, None]
+    out = a * (1 - soft) + smooth * soft
+    rgba = np.dstack([np.clip(out, 0, 255), np.full(lum.shape, 255)]).astype(np.uint8)
+    return Image.fromarray(rgba, "RGBA")
+
+
+def crop_alpha(im: Image.Image) -> Image.Image:
+    b = bbox(im)
+    return im.crop(b) if b else im
+
+
+def pad_square(im: Image.Image, size: int) -> Image.Image:
+    """Crop to content, then centre on a transparent square (keeps the aspect ratio)."""
+    im = crop_alpha(im)
+    side = max(im.size)
+    canvas = Image.new("RGBA", (side, side))
+    canvas.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    return canvas.resize((size, size), Image.LANCZOS)
+
+
+def max_width(im: Image.Image, w: int) -> Image.Image:
+    return im if im.width <= w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+
+
 def fit_square(im: Image.Image, size: int) -> Image.Image:
     b = bbox(im)
     if b:
@@ -313,9 +396,9 @@ def process(f: Path):
     im = Image.open(f)
     if name.startswith("bg_"):
         if name == "bg_aurora":
-            out = cover(unmix_checker(im), 1920, 540)
+            out = cover(smooth_translucent(unmix_checker(im), im.width / 90), 1920, 540)
         elif name.startswith("bg_layer"):
-            out = cover(unmix_checker(im), 1920, 1080)
+            out = cover(smooth_translucent(unmix_checker(im), im.width / 150), 1920, 1080)
         else:
             out = cover(im.convert("RGB"), 1920, 1080)
         return [save(out, d, name, 80)]
@@ -349,6 +432,24 @@ def process(f: Path):
         im = remove_checker(im)
         s = 768 / im.width
         return [save(im.resize((768, round(im.height * s)), Image.LANCZOS), d, name)]
+    if name.startswith("icon_"):
+        return []  # icons are hand-made SVGs in public/assets/icons (fill/stroke = currentColor)
+    if name == "btn_texture":
+        return [save(cover(im.convert("RGB"), 512, 512), d, name, 80)]  # seamless texture, no checker
+    if name.startswith("badge_"):
+        return [save(pad_square(remove_checker(im), 128), d, name)]
+    if name.startswith("card_level_"):
+        return [save(pad_square(remove_checker(im), 320), d, name)]
+    if name.endswith("_frame"):
+        return [save(remove_checker(im).resize((768, 768), Image.LANCZOS), d, name)]
+    if name.startswith("howto_"):
+        if has_real_alpha(im):
+            return [save(max_width(crop_alpha(im.convert("RGBA")), 720), d, name)]
+        # JPG: keep the board; the translucent glow behind the tiles shows the checkerboard,
+        # so the dark backdrop is replaced by a smoothed version of itself
+        return [save(max_width(smooth_backdrop(crop_coloured(im)), 720), d, name)]
+    if name == "logo":
+        return [save(max_width(crop_alpha(remove_checker(im)), 1200), d, name)]
     # UI and anything else: keep aspect, max 1024 px wide
     im = remove_checker(im)
     if im.width > 1024:
@@ -358,6 +459,9 @@ def process(f: Path):
 
 def main():
     files = sorted(p for p in SRC.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"))
+    only = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if only:
+        files = [f for f in files if f.stem in only]
     chars = [f for f in files if f.stem.startswith("penguin_")]
     print("characters:")
     process_characters(chars)
