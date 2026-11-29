@@ -74,11 +74,17 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: katman kapalıyken AI beklemeden oynuyor (yalnızca Bölüm 3.2'deki 400 ms en kısa düşünme süresi kalıyor; tarayıcıda ~0,8 sn ölçüldü)
 - ✅ Kabul: bölge haritası her hamleden sonra yeniden hesaplanıyor
 
-## Aşama 8 — Eğitim Modu ⬜
+## Aşama 8 — Eğitim Modu ✅
 
-- ⬜ 4×4 hazır pozisyonlar (Başlangıç, Slayt 11, Kötü sıralama, Oyun sonu)
-- ⬜ Tam ağaç yerleşimi, adım / geri / oynat / başa sar, move ordering anahtarı
-- ⬜ Türkçe açıklama cümleleri (`training/explain.ts`), sayaç şeridi, minimax vs alpha-beta
+- ✅ `training/positions.ts`: 4 hazır 4×4 pozisyon (Başlangıç, Slayt 11, Kötü sıralama, Oyun sonu). Slayt 11 ve Kötü sıralama pozisyonları bir tarama scriptiyle bulundu
+- ✅ `training/replay.ts`: trace `full` modunu olay olay oynatma (saf fonksiyon, ◀ Geri = bir önceki adımı yeniden hesapla)
+- ✅ `training/explain.ts`: her olay için Türkçe açıklama cümlesi (plandaki şablonlar)
+- ✅ `training/treeLayout.ts` + `TrainingTree`: tam ağaç, katmanlı, üretim sırasıyla; ziyaret edilmeyen düğümler silik, aktif düğüm sarı, budananlar kesikli kutu + makas, açık düğümlerde α/β etiketi, sonda yeşil yol
+- ✅ Kontroller: Derinlik 2/3, Minimax/Alpha-beta, Move ordering, ⏮ Başa sar, ◀ Geri, ▶ Oynat/Duraklat (0,5 / 1 / 2 olay/sn), ▶ Adım, kaydırma çubuğu, klavye kısayolları
+- ✅ Tahta, aktif düğümün pozisyonunu gösterir; sayaç şeridi (ziyaret / toplam, budanan, minimax vs alpha-beta düğüm sayısı)
+- ✅ Kabul: "Slayt 11" pozisyonunda budama, slayttaki C düğümüne karşılık gelen yerde (kökün 2. çocuğu, ilk cevaptan sonra) oluyor (`tests/training.test.ts`)
+- ✅ Kabul: ◀ Geri ile her adımda ağaç ve tahta doğru haline dönüyor (testte her adım ileri/geri karşılaştırıldı)
+- ✅ Kabul: her pozisyonda ve her iki derinlikte minimax'ın düğüm sayısı ≥ alpha-beta'nınki
 - ⬜ (İyi olur) "Sen tahmin et" alt modu
 
 ## Aşama 9 — Tasarımların entegrasyonu 🎨
