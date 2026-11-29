@@ -165,25 +165,31 @@ function StripFrames({ strip, count, delay }: { strip: string; count: number; de
 export function TargetMarker({ x, y }: { x: number; y: number }) {
   const url = assetUrl('tile_target');
   return (
-    <motion.g
-      transform={`translate(${x},${y})`}
-      animate={{ opacity: [0.55, 1, 0.55] }}
-      transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
-      style={{ pointerEvents: 'none' }}
-    >
-      {url ? (
-        <image href={url} width={TILE} height={TILE} />
-      ) : (
-        <circle
-          cx={TILE / 2}
-          cy={TILE / 2}
-          r={18}
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth={5}
-        />
-      )}
-    </motion.g>
+    <g transform={`translate(${x},${y})`} style={{ pointerEvents: 'none' }}>
+      <motion.g
+        animate={{ opacity: [0.75, 1, 0.75], scale: [0.94, 1.02, 0.94] }}
+        transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
+        style={{ transformOrigin: 'center', transformBox: 'fill-box' }}
+      >
+        {url ? (
+          <image
+            href={url}
+            width={TILE}
+            height={TILE}
+            style={{ filter: 'drop-shadow(0 0 3px rgba(11,46,69,0.55))' }}
+          />
+        ) : (
+          <circle
+            cx={TILE / 2}
+            cy={TILE / 2}
+            r={18}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={5}
+          />
+        )}
+      </motion.g>
+    </g>
   );
 }
 

@@ -87,13 +87,16 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: her pozisyonda ve her iki derinlikte minimax'ın düğüm sayısı ≥ alpha-beta'nınki
 - ⬜ (İyi olur) "Sen tahmin et" alt modu
 
-## Aşama 9 — Tasarımların entegrasyonu 🎨
+## Aşama 9 — Tasarımların entegrasyonu 🟡 (1. part geldi)
 
-- ✅ Placeholder'lar + otomatik dosya algılama hazır
+- ✅ `scripts/import_assets.py`: ham dosyalar → saydam, küçültülmüş WebP (sahte dama deseni silme, kadraj, kare şeritleri). 75 MB → 2 MB
+- ✅ 1. part (32 dosya): tüm penguen pozları, hayaletler, karolar (buz ×3, çatlama 4 kare, delik, hedef), arka planlar (oyun, menü, paralaks ×2, aurora), tahta çerçevesi, su sıçraması (6 kare), buz parçacıkları, kar tanesi, kayma yolu noktası
+- ✅ Tahta çerçevesi 9-slice olarak çiziliyor; su sıçraması düşme anında; menüde aurora + kar; oyun ve Eğitim Modunda hafif sallanan paralaks katmanları
 - ✅ Espri metinleri: Waddle I Do Now?, Slip Happens, Cold Feet, No Floe Zone
 - ✅ Nasıl Oynanır modalı
-- 🎨 Bölüm 4'teki "Zorunlu" varlıklar (`npm run assets` eksikleri listeler)
-- ⬜ Su sıçraması efekti (fx_splash), buz parçacıkları, kar, paralaks
+- 🎨 2. part bekleniyor: logo, seviye kartları, sıra rozetleri, Nasıl Oynanır görselleri, ikonlar, kazanma/kaybetme başlıkları, panel/modal çerçeveleri, buton dokusu (`npm run assets` eksikleri listeler)
+- ⬜ Kabul: Bölüm 4'teki tüm "Zorunlu" varlıklar oyunda görünüyor (2. part sonrası)
+- ✅ Kabul: Bölüm 13'teki espri metinleri doğru anlarda görünüyor
 
 ## Aşama 10 — Cila ve teslim ⬜
 

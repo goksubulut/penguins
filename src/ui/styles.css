@@ -701,3 +701,89 @@ button {
 .keys {
   font-size: 12px;
 }
+
+/* --- scene background (section 4.4) --- */
+.screen {
+  position: relative;
+  overflow: hidden;
+}
+.screen > :not(.scene):not(.modal-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.scene > div {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.scene-aurora {
+  bottom: auto !important;
+  height: 50%;
+  background-size: 100% 100% !important;
+  opacity: 0.85;
+  animation: aurora 9s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.scene-layer {
+  background-size: auto 100% !important;
+  background-repeat: repeat-x;
+}
+.scene-layer.far {
+  animation: drift 160s linear infinite;
+  opacity: 0.9;
+}
+.scene-layer.near {
+  animation: drift 70s linear infinite reverse;
+}
+.flake {
+  position: absolute;
+  top: -20px;
+  opacity: 0.9;
+  animation-name: snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes drift {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: -1920px;
+  }
+}
+@keyframes aurora {
+  from {
+    opacity: 0.55;
+    transform: translateY(-2%);
+  }
+  to {
+    opacity: 0.95;
+    transform: translateY(1%);
+  }
+}
+@keyframes snow {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift), 105vh) rotate(240deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-layer,
+  .scene-aurora,
+  .flake {
+    animation: none;
+  }
+  .flake {
+    display: none;
+  }
+}

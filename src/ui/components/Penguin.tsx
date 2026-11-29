@@ -8,7 +8,7 @@ export type Pose =
   'idle' | 'ready' | 'slide' | 'think' | 'win' | 'panic' | 'ghost' | 'smug' | 'blink';
 
 /** Size of the penguin canvas in SVG units (128 px canvas, pivot at bottom centre). */
-export const PENGUIN_SIZE = 128;
+export const PENGUIN_SIZE = 150;
 
 function fileFor(player: Player, pose: Pose): string | null {
   if (pose === 'ghost') return assetUrl(`penguin_ghost_${player}`);

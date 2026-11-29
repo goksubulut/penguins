@@ -16,6 +16,8 @@ import { slideMs } from '../../state/gameStore';
 import { S } from '../strings';
 import { Penguin, type Pose } from './Penguin';
 import { SpeechBubble } from './SpeechBubble';
+import { NineSliceFrame, Splash } from './BoardFx';
+import { assetUrl } from '../assets/manifest';
 import { PathDot, TargetMarker, Tile } from './Tile';
 import { TILE } from './boardGeometry';
 
@@ -42,8 +44,9 @@ interface BoardProps {
 }
 
 function variantFor(i: number): number {
-  // fixed pseudo-random spread of the 3 ice variations
-  return (((i * 7919) % 13) % 3) + 1;
+  // fixed pseudo-random spread of the 3 ice variations (the busy swirl one is rarer)
+  const r = (i * 7919 + 13) % 20;
+  return r < 12 ? 1 : r < 17 ? 2 : 3;
 }
 
 export function Board(props: BoardProps) {
@@ -61,6 +64,7 @@ export function Board(props: BoardProps) {
   } = props;
   const n = state.size;
   const W = n * TILE + PAD * 2;
+  const hasFrame = !!assetUrl('board_frame');
   const [hover, setHover] = useState<Coord | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
   // The mover shows its slide pose while its slide animation runs.
@@ -70,6 +74,23 @@ export function Board(props: BoardProps) {
     const t = setTimeout(() => setSlideDone(lastMove), slideMs(lastMove));
     return () => clearTimeout(t);
   }, [lastMove]);
+  // Idle penguins blink now and then (~150 ms, section 4.2).
+  const [blink, setBlink] = useState<Player | null>(null);
+  useEffect(() => {
+    const ts: ReturnType<typeof setTimeout>[] = [];
+    const loop = (p: Player, wait: number) => {
+      ts.push(
+        setTimeout(() => {
+          setBlink(p);
+          ts.push(setTimeout(() => setBlink(null), 150));
+          loop(p, 3200 + Math.random() * 2600);
+        }, wait),
+      );
+    };
+    loop('blue', 2500);
+    loop('red', 4100);
+    return () => ts.forEach(clearTimeout);
+  }, []);
   const sliding: Player | null =
     lastMove && slideDone !== lastMove ? (state.toMove === 'blue' ? 'red' : 'blue') : null;
 
@@ -150,7 +171,11 @@ export function Board(props: BoardProps) {
   const renderPenguin = (p: Player) => {
     const c = tileCenter(state.pos[p]);
     const isSliding = sliding === p && lastMove;
-    const pose: Pose = isSliding ? 'slide' : poses[p];
+    const pose: Pose = isSliding
+      ? 'slide'
+      : blink === p && poses[p] === 'idle'
+        ? 'blink'
+        : poses[p];
     const flip = isSliding ? lastMove.to.c < lastMove.from.c : false;
     const dur = isSliding ? slideMs(lastMove) / 1000 : 0.25;
     return (
@@ -195,16 +220,34 @@ export function Board(props: BoardProps) {
   return (
     <div className={`board ${props.className ?? ''}`}>
       <svg viewBox={`0 ${-TOP} ${W} ${W + TOP}`} role="img" aria-label="Oyun tahtası">
-        <rect
-          x={6}
-          y={6}
-          width={W - 12}
-          height={W - 12}
-          rx={28}
-          fill="var(--ice-300)"
-          opacity={0.85}
-        />
+        {hasFrame ? (
+          <rect
+            x={PAD - 6}
+            y={PAD - 6}
+            width={n * TILE + 12}
+            height={n * TILE + 12}
+            fill="var(--sea-900)"
+            opacity={0.5}
+          />
+        ) : (
+          <rect
+            x={PAD - 24}
+            y={PAD - 24}
+            width={n * TILE + 48}
+            height={n * TILE + 48}
+            rx={28}
+            fill="var(--ice-300)"
+            opacity={0.85}
+          />
+        )}
         {tiles}
+        <NineSliceFrame
+          x={PAD - 58}
+          y={PAD - 58}
+          w={n * TILE + 116}
+          h={n * TILE + 116}
+          thickness={62}
+        />
         {legal.map((m) => {
           const t = tileCenter(m.to);
           return <TargetMarker key={`${m.to.r},${m.to.c}`} x={t.x - TILE / 2} y={t.y - TILE / 2} />;
@@ -216,6 +259,13 @@ export function Board(props: BoardProps) {
           })}
         {overlay}
         {order.map(renderPenguin)}
+        {sinking && (
+          <Splash
+            x={tileCenter(state.pos[sinking]).x}
+            y={tileCenter(state.pos[sinking]).y + FEET}
+            delay={0.45}
+          />
+        )}
         {props.topOverlay}
       </svg>
       {tip && (

@@ -53,12 +53,27 @@ npm run assets     # hangi tasarım dosyaları geldi, hangileri hâlâ placehold
 
 ## Tasarım dosyaları
 
-Tasarımlar `public/assets/` altına plandaki adlarla konur (Bölüm 4.10). Dosya adı doğruysa oyun
-onu otomatik kullanır; olmayan her dosyanın yerine kodla çizilmiş bir placeholder görünür.
+Tasarımcının ham dosyaları `design/originals/` klasöründe durur (oyuna dahil edilmez). Oyunun kullandığı
+küçültülmüş, saydam WebP dosyaları bir script ile üretilir:
+
+```bash
+python3 scripts/import_assets.py --preview
+```
+
+Script her dosya için:
+
+- JPG'lerin içine gömülü "sahte saydamlık" dama desenini siler (desenin ızgarası ve tonları görselden otomatik bulunur),
+- oyunun beklediği boyuta küçültür (raster @2x), penguen pozlarının hepsini aynı kadrajla kırpar (ayak hizası kaymasın diye),
+- kare şeritlerini ayrı karelere böler (`tile_crack_1.webp`, `fx_splash_1.webp`, …),
+- sonucu `public/assets/<klasör>/` altına yazar ve `design/preview.png` önizlemesini üretir.
+
+Dosya adları plandaki gibi olmalı (Bölüm 4). Dosya adı doğruysa oyun onu otomatik kullanır; olmayan her
+dosyanın yerine kodla çizilmiş bir placeholder görünür. Gereken: `pip install pillow numpy scipy`.
 
 ```
+design/originals/   ham dosyalar (PNG/JPG, herhangi bir boyut)
 public/assets/
-  characters/   penguin_*.svg|png
+  characters/   penguin_*.webp
   tiles/        tile_*, path_dot, board_frame
   fx/           fx_*
   backgrounds/  bg_*
@@ -66,9 +81,6 @@ public/assets/
   icons/        icon_*.svg   (viewBox 0 0 24 24, fill=currentColor)
   theme.json    renk tokenları ve yazı tipleri
 ```
-
-Animasyon kareleri ya ayrı dosyalar (`tile_crack_1.png`, `tile_crack_2.png`, …) ya da tek yatay şerit
-(`tile_crack.png`) olabilir. `@master` ekli kaynak dosyalar derlemeye dahil edilmez.
 
 ## Kod yapısı
 
