@@ -62,12 +62,17 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: budanan düğümler gri ve makas ikonlu; ilk iki seviyedeki sayı ≤ toplam sayaç (testte kontrol), panelde ikisi birlikte yazıyor
 - Not: Düğüm şekli AIMA'daki gibi **sıranın kimde olduğuna** göre: 1. seviye (oyuncunun sırası) ▽, 2. seviye △. Planın 8.2'sindeki "cevaplar (MIN ▽)" ifadesi hamleyi yapanı kastediyor; 4.8'deki tabloya uyuldu.
 
-## Aşama 7 — Katman 3: Hayalet Penguenler + Bölge haritası 🟡
+## Aşama 7 — Katman 3: Hayalet Penguenler + Bölge haritası ✅
 
+- ✅ `ai/ghosts.ts`: hayalet dizileri sadece trace'ten (AI seçeneği → oyuncu cevabı → AI'ın o cevaba en iyi karşılığı), en fazla 40 dizi
+- ✅ AI'ın hamlesinden önce 4 dizi hayalet penguenlerle oynatılır (normal hızda ~2 sn), hayaletin kalktığı karo silik çatlak
+- ✅ Budanan dala giren hayalet kırmızı yanıp söner
+- ✅ Son oklar: AI'ın hamlesi düz kırmızı, beklediği cevap kesikli mavi; ardından gerçek penguen kayar
+- ✅ Hız ayarı (Yavaş / Normal / Hızlı), tercih hatırlanır
 - ✅ Bölge haritası (BFS, `ai/territory.ts`) + üst bar anahtarı
-- ⬜ GhostLayer: trace'ten örneklenen ≤ 40 dizi, dizi başına ≤ 3 hamle, silik çatlak
-- ⬜ Budanan dala giren hayaletin kırmızı yanıp sönmesi, son oklar (düz kırmızı / kesikli mavi)
-- ⬜ Hız ayarı (Yavaş / Normal / Hızlı); kapalıyken AI beklemeden oynar
+- ✅ Kabul: oynatılan her dizi trace'te gerçekten var (`tests/ghosts.test.ts`: ağaçta yolu var ve kurallara uygun)
+- ✅ Kabul: katman kapalıyken AI beklemeden oynuyor (yalnızca Bölüm 3.2'deki 400 ms en kısa düşünme süresi kalıyor; tarayıcıda ~0,8 sn ölçüldü)
+- ✅ Kabul: bölge haritası her hamleden sonra yeniden hesaplanıyor
 
 ## Aşama 8 — Eğitim Modu ⬜
 

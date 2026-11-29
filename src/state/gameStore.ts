@@ -11,6 +11,8 @@ import {
   type Move,
   type Player,
 } from '../engine';
+import { ghostSequences } from '../ai/ghosts';
+import { ghostTimeline, type GhostSpeed, type GhostTimeline } from './ghostTimeline';
 import { cancelSearch, requestSearch, resetAI, SearchCancelled } from './aiClient';
 
 export type Screen = 'menu' | 'game' | 'training';
@@ -19,6 +21,7 @@ export type Opponent = 'ai' | 'hotseat';
 export interface Prefs {
   mindPanel: boolean;
   ghosts: boolean;
+  ghostSpeed: GhostSpeed;
   territory: boolean;
 }
 
@@ -35,7 +38,7 @@ const MIN_THINK_MS = 400;
 
 const PREFS_KEY = 'penguin-meltdown:prefs';
 function loadPrefs(): Prefs {
-  const def: Prefs = { mindPanel: true, ghosts: true, territory: false };
+  const def: Prefs = { mindPanel: true, ghosts: true, ghostSpeed: 'normal', territory: false };
   try {
     return { ...def, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
   } catch {
@@ -65,7 +68,10 @@ interface GameStore {
   setScreen: (s: Screen) => void;
   setLevel: (l: LevelId) => void;
   setFirst: (p: Player) => void;
-  togglePref: (k: keyof Prefs) => void;
+  togglePref: (k: 'mindPanel' | 'ghosts' | 'territory') => void;
+  setGhostSpeed: (v: GhostSpeed) => void;
+  /** Ghost replay currently on the board (null = none). */
+  ghost: { timeline: GhostTimeline; root: GameState; key: number } | null;
   startGame: (opponent?: Opponent) => void;
   playMove: (m: Move) => void;
   undo: () => void;
@@ -95,6 +101,16 @@ export const useGame = create<GameStore>((set, get) => ({
   setScreen: (screen) => set({ screen }),
   setLevel: (level) => set({ level }),
   setFirst: (first) => set({ first }),
+  ghost: null,
+  setGhostSpeed: (v) => {
+    const prefs = { ...get().prefs, ghostSpeed: v };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch {
+      // ignore
+    }
+    set({ prefs });
+  },
   togglePref: (k) => {
     const prefs = { ...get().prefs, [k]: !get().prefs[k] };
     try {
@@ -114,6 +130,7 @@ export const useGame = create<GameStore>((set, get) => ({
       history: [initialState(7, s.first)],
       moves: [],
       thinking: false,
+      ghost: null,
       progress: null,
       lastSearch: null,
       lastSearchState: null,
@@ -141,6 +158,7 @@ export const useGame = create<GameStore>((set, get) => ({
       history: st.history.slice(0, n),
       moves: st.moves.slice(0, n - 1),
       thinking: false,
+      ghost: null,
       progress: null,
       aiMoves: st.aiMoves.filter((r) => r.ply < n - 1),
       gameId: st.gameId + 1,
@@ -149,7 +167,13 @@ export const useGame = create<GameStore>((set, get) => ({
 
   toMenu: () => {
     cancelSearch();
-    set((s) => ({ screen: 'menu', thinking: false, progress: null, gameId: s.gameId + 1 }));
+    set((s) => ({
+      screen: 'menu',
+      thinking: false,
+      ghost: null,
+      progress: null,
+      gameId: s.gameId + 1,
+    }));
   },
 
   runAI: async (minMs = 0) => {
@@ -166,6 +190,20 @@ export const useGame = create<GameStore>((set, get) => ({
       const wait = Math.max(MIN_THINK_MS, minMs) - (performance.now() - t0);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (get().gameId !== gameId || !res.move) return;
+      // Layer 3: replay real sequences from the trace before the real move (section 8.3).
+      if (get().prefs.ghosts) {
+        const tl = ghostTimeline(
+          ghostSequences(res.trace),
+          [res.move, ...res.pv.slice(1)],
+          get().prefs.ghostSpeed,
+        );
+        if (tl.sequences.length > 0) {
+          set({ ghost: { timeline: tl, root: s, key: Date.now() } });
+          await new Promise((r) => setTimeout(r, tl.total));
+          if (get().gameId !== gameId) return;
+          set({ ghost: null });
+        }
+      }
       set((g) => ({
         thinking: false,
         progress: null,

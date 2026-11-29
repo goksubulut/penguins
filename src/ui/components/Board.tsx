@@ -32,8 +32,10 @@ interface BoardProps {
   sinking?: Player | null;
   bubble?: { player: Player; text: string } | null;
   showTerritory?: boolean;
-  /** Extra SVG drawn on top (ghost layer, arrows). */
+  /** Extra SVG drawn under the penguins (ghost layer). */
   overlay?: React.ReactNode;
+  /** Extra SVG drawn above everything (arrows). */
+  topOverlay?: React.ReactNode;
   /** Tiles drawn with a faint ghost crack. */
   ghostCracks?: Set<number>;
   className?: string;
@@ -214,6 +216,7 @@ export function Board(props: BoardProps) {
           })}
         {overlay}
         {order.map(renderPenguin)}
+        {props.topOverlay}
       </svg>
       {tip && (
         <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>

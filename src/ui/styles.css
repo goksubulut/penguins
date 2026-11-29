@@ -540,3 +540,22 @@ button {
 .board.hidden {
   visibility: hidden;
 }
+.speed {
+  display: flex;
+  background: var(--ice-100);
+  border-radius: 12px;
+  padding: 3px;
+}
+.speed button {
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--team-blue);
+}
+.speed button.on {
+  background: var(--team-blue);
+  color: #fff;
+}
