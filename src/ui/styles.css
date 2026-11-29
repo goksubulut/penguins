@@ -379,7 +379,7 @@ button {
 
 /* --- mind panel --- */
 .mind-panel {
-  width: 390px;
+  width: clamp(390px, 27vw, 540px);
   flex-shrink: 0;
   background: var(--panel-bg);
   border-radius: 24px;
@@ -672,11 +672,14 @@ button {
   gap: 20px;
   flex-wrap: wrap;
   font-variant-numeric: tabular-nums;
-  color: #fff;
+  color: var(--text-900);
   font-weight: 700;
+  background: var(--panel-bg);
+  border-radius: 14px;
+  padding: 8px 16px;
 }
 .counter-strip .muted {
-  color: var(--ice-300);
+  color: var(--text-500);
   font-weight: 400;
 }
 .warning {

@@ -9,6 +9,8 @@ export type Pose =
 
 /** Size of the penguin canvas in SVG units (128 px canvas, pivot at bottom centre). */
 export const PENGUIN_SIZE = 150;
+/** Plan says 40 %; the delivered ghost art is already pale, so 60 % keeps it readable on ice. */
+const GHOST_OPACITY = 0.6;
 
 function fileFor(player: Player, pose: Pose): string | null {
   if (pose === 'ghost') return assetUrl(`penguin_ghost_${player}`);
@@ -40,7 +42,10 @@ export function Penguin({ player, pose, flip }: Props) {
           y={-PENGUIN_SIZE}
           width={PENGUIN_SIZE}
           height={PENGUIN_SIZE}
-          opacity={pose === 'ghost' ? 0.4 : 1}
+          opacity={pose === 'ghost' ? GHOST_OPACITY : 1}
+          style={
+            pose === 'ghost' ? { filter: 'drop-shadow(0 0 6px rgba(255,255,255,0.9))' } : undefined
+          }
         />
       </g>
     );

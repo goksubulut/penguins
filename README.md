@@ -3,8 +3,33 @@
 İki penguenin eriyen bir buz tabakası üzerinde birbirini hapsetmeye çalıştığı, sıra tabanlı
 bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 465, Adversarial Search).
 
-- Tasarım ve geliştirme planı: [`docs/PLAN.md`](docs/PLAN.md)
-- Yapılacaklar ve durum: [`docs/TODO.md`](docs/TODO.md)
+### ▶ Oyna: **https://goksubulut.github.io/penguins/**
+
+(Masaüstü tarayıcı, 1280×720 ve üzeri.)
+
+![Oyun ekranı: tahta ve AI Zihin Paneli](docs/screenshots/game.webp)
+
+- Rapor (algoritmalar, slayt–kod eşleşmesi, benchmark): [`docs/RAPOR.md`](docs/RAPOR.md)
+- Tasarım ve geliştirme planı: [`docs/PLAN.md`](docs/PLAN.md) · Yapılacaklar ve durum: [`docs/TODO.md`](docs/TODO.md)
+
+## Özellikler
+
+- **Üç seviye:** 🐣 Yavru (minimax), 🐧 Penguen (alpha-beta), 👑 İmparator (alpha-beta + iterative deepening + move ordering + transposition table + ağırlıklı doğrusal eval)
+- **AI Zihin Paneli:** AI'ın kaç durum düşündüğü, kaç dalı budadığı, kaç hamle ileriyi gördüğü, puanı ve "Kim önde?" çizgisi; **"Minimax ile karşılaştır"** butonu aynı pozisyonu minimax ile de çözüp farkı gösterir
+- **Arama ağacı:** kök ve ilk iki seviye, α/β değerleri, budanan dallar (✂️) ve seçilen yol (yeşil); bir düğümün üzerine gelince o hamle tahtada önizlenir
+- **Hayalet Penguenler:** AI hamlesini oynamadan önce aramada gerçekten baktığı dizileri yarı saydam penguenlerle oynatır; budanan dala giren hayalet kırmızı yanıp söner
+- **Bölge haritası:** BFS ile her karonun hangi penguene daha yakın olduğunu boyar
+- **Eğitim Modu:** 4×4 tahtada alpha-beta'yı (ya da minimax'ı) olay olay, Türkçe açıklamalarla adım adım gösterir; "Slayt 11" pozisyonu derste gösterilen budamanın birebir karşılığıdır
+- Ekranda görünen her şey AI'ın **gerçekten** hesapladığı şeydir: görselleştirmeler aramanın kaydını (trace) okur
+
+|                                                      |                                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| ![Menü](docs/screenshots/menu.webp)                  | ![Hayalet penguenler](docs/screenshots/ghosts.gif)          |
+| Menü                                                 | Hayalet Penguenler: AI'ın gerçek aramasının tekrarı         |
+| ![Eğitim Modu](docs/screenshots/training.webp)       | ![Minimax ile karşılaştırma](docs/screenshots/compare.webp) |
+| Eğitim Modu: slayt 11'deki budama                    | Aynı hamle, çok daha az düğümle                             |
+| ![Ağaç önizleme](docs/screenshots/tree-preview.webp) | ![Bölge haritası](docs/screenshots/territory.webp)          |
+| Ağaçtaki bir hamlenin tahtada önizlemesi             | Bölge haritası (BFS)                                        |
 
 ## Kurallar (kısaca)
 
@@ -45,6 +70,14 @@ npm run bench      # minimax / alpha-beta / +ordering / +TT karşılaştırması
 
 ```bash
 npm run selfplay   # İmparator vs Penguen, 20 oyun
+```
+
+```bash
+npm run tune       # E4 ağırlık ayarı (self-play) → docs/tuning.csv
+```
+
+```bash
+npm run charts     # rapor grafikleri → docs/charts/*.svg
 ```
 
 ```bash
