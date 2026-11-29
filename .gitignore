@@ -1,0 +1,6 @@
+node_modules
+dist
+*.local
+.DS_Store
+# designer master sources are not shipped
+public/assets/**/*@master.*

@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState } from 'react';
+import { LEVELS } from '../../ai/levels';
+import { isTerminal, type Player } from '../../engine';
+import { current, slideMs, useGame } from '../../state/gameStore';
+import { Board } from '../components/Board';
+import { IconButton } from '../components/IconButton';
+import { MindPanel } from '../components/MindPanel';
+import { Modal } from '../components/Modal';
+import type { Pose } from '../components/Penguin';
+import { assetUrl } from '../assets/manifest';
+import { LEVEL_TEXT, S } from '../strings';
+
+type EndPhase = 'none' | 'panic' | 'fall' | 'modal';
+const PANIC_MS = 1400;
+const FALL_MS = 900;
+
+export function GameScreen() {
+  const g = useGame();
+  const s = current(g);
+  const lastMove = g.moves.at(-1) ?? null;
+  const terminal = isTerminal(s);
+  const hotseat = g.opponent === 'hotseat';
+  const level = LEVELS[g.level];
+
+  // --- AI turn -----------------------------------------------------------
+  const { runAI, thinking } = g;
+  useEffect(() => {
+    if (hotseat || terminal || s.toMove !== 'red' || thinking) return;
+    runAI(lastMove ? slideMs(lastMove) : 0);
+  }, [s, hotseat, terminal, thinking, runAI, lastMove]);
+
+  // --- End sequence: panic → fall into the water → modal ------------------
+  const [end, setEnd] = useState<{ ply: number; game: number; phase: EndPhase }>({
+    ply: -1,
+    game: -1,
+    phase: 'none',
+  });
+  useEffect(() => {
+    if (!terminal) return;
+    const d = lastMove ? slideMs(lastMove) + 350 : 0;
+    const key = { ply: s.ply, game: g.gameId };
+    const ts = [
+      setTimeout(() => setEnd({ ...key, phase: 'panic' }), d),
+      setTimeout(() => setEnd({ ...key, phase: 'fall' }), d + PANIC_MS),
+      setTimeout(() => setEnd({ ...key, phase: 'modal' }), d + PANIC_MS + FALL_MS),
+    ];
+    return () => ts.forEach(clearTimeout);
+  }, [terminal, s.ply, g.gameId, lastMove]);
+  const phase: EndPhase =
+    terminal && end.ply === s.ply && end.game === g.gameId ? end.phase : 'none';
+  const loser: Player | null = terminal ? s.toMove : null;
+
+  // --- "Cold Feet": AI score drops by ≥ 8 in one move (max twice per game) ---
+  const [bubble, setBubble] = useState<{ player: Player; text: string } | null>(null);
+  const coldFeetCount = useRef({ game: -1, n: 0 });
+  useEffect(() => {
+    const h = g.aiMoves;
+    if (h.length < 2) return;
+    if (coldFeetCount.current.game !== g.gameId) coldFeetCount.current = { game: g.gameId, n: 0 };
+    if (h[h.length - 2].value - h[h.length - 1].value >= 8 && coldFeetCount.current.n < 2) {
+      coldFeetCount.current.n++;
+      const t0 = setTimeout(() => setBubble({ player: 'red', text: S.puns.coldFeet }), 0);
+      const t1 = setTimeout(() => setBubble(null), 1500);
+      return () => {
+        clearTimeout(t0);
+        clearTimeout(t1);
+      };
+    }
+  }, [g.aiMoves, g.gameId]);
+
+  const shownBubble =
+    phase === 'panic' && loser
+      ? { player: loser, text: S.puns.waddle }
+      : phase === 'none'
+        ? bubble
+        : null;
+
+  // --- Poses ---------------------------------------------------------------
+  const poseFor = (p: Player): Pose => {
+    if (terminal && phase !== 'none') {
+      if (p === loser) return 'panic';
+      return phase === 'modal' || phase === 'fall' ? 'win' : 'idle';
+    }
+    if (p === 'red' && !hotseat) {
+      if (thinking) return 'think';
+      if ((g.aiMoves.at(-1)?.value ?? 0) >= 10) return 'smug';
+      return 'idle';
+    }
+    return s.toMove === p && !terminal ? 'ready' : 'idle';
+  };
+
+  const interactive: Player | null = terminal
+    ? null
+    : hotseat
+      ? s.toMove
+      : s.toMove === 'blue'
+        ? 'blue'
+        : null;
+
+  const turnText = terminal
+    ? ''
+    : hotseat
+      ? s.toMove === 'blue'
+        ? S.game.blueTurn
+        : S.game.redTurn
+      : s.toMove === 'blue'
+        ? S.game.yourTurn
+        : S.game.aiThinking;
+  const badge = assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
+
+  const totals = g.aiMoves.reduce(
+    (a, r) => ({
+      nodes: a.nodes + r.stats.nodes,
+      pruned: a.pruned + r.stats.prunedChildren,
+      depth: Math.max(a.depth, r.stats.depth),
+    }),
+    { nodes: 0, pruned: 0, depth: 0 },
+  );
+
+  const bg = assetUrl('bg_game');
+  return (
+    <div className="screen game-screen" style={bg ? { backgroundImage: `url(${bg})` } : undefined}>
+      <header className="top-bar">
+        <div className={`turn turn-${s.toMove}`}>
+          {badge ? <img src={badge} alt="" /> : <span className="badge-ph" />}
+          <span>{turnText}</span>
+        </div>
+        <div className="move-count">
+          {S.game.move}: <b>{s.ply}</b>
+        </div>
+        {!hotseat && (
+          <div className="level-badge">
+            {LEVEL_TEXT[g.level].emoji} {LEVEL_TEXT[g.level].name}
+          </div>
+        )}
+        <div className="spacer" />
+        {level.undo && !hotseat && (
+          <IconButton
+            icon="icon_undo"
+            label={S.game.undo}
+            onClick={g.undo}
+            disabled={g.history.length < 2}
+          />
+        )}
+        <IconButton icon="icon_restart" label={S.game.restart} onClick={() => g.startGame()} />
+        <IconButton icon="icon_home" label={S.game.menu} onClick={g.toMenu} />
+        {!hotseat && (
+          <>
+            <IconButton
+              icon="icon_brain"
+              label={S.game.mindPanel}
+              active={g.prefs.mindPanel}
+              onClick={() => g.togglePref('mindPanel')}
+            />
+            <IconButton
+              icon="icon_ghost"
+              label={S.game.ghosts}
+              active={g.prefs.ghosts}
+              onClick={() => g.togglePref('ghosts')}
+            />
+          </>
+        )}
+        <IconButton
+          icon="icon_map"
+          label={S.game.territory}
+          active={g.prefs.territory}
+          onClick={() => g.togglePref('territory')}
+        />
+      </header>
+
+      <main className="game-main">
+        <Board
+          state={s}
+          lastMove={lastMove}
+          interactive={interactive}
+          onMove={g.playMove}
+          poses={{ blue: poseFor('blue'), red: poseFor('red') }}
+          sinking={phase === 'fall' || phase === 'modal' ? loser : null}
+          bubble={shownBubble}
+          showTerritory={g.prefs.territory}
+        />
+        {!hotseat && g.prefs.mindPanel && (
+          <MindPanel
+            stats={g.lastSearch?.stats ?? null}
+            value={g.lastSearch?.value ?? null}
+            thinking={thinking}
+            liveDepth={g.progress?.depth ?? null}
+            showTT={level.tt}
+            history={g.aiMoves}
+          />
+        )}
+      </main>
+
+      {phase === 'modal' && loser && (
+        <EndModal
+          loser={loser}
+          hotseat={hotseat}
+          moves={s.ply}
+          totals={totals}
+          onAgain={() => g.startGame()}
+          onMenu={g.toMenu}
+        />
+      )}
+    </div>
+  );
+}
+
+function EndModal(props: {
+  loser: Player;
+  hotseat: boolean;
+  moves: number;
+  totals: { nodes: number; pruned: number; depth: number };
+  onAgain: () => void;
+  onMenu: () => void;
+}) {
+  const { loser, hotseat, moves, totals } = props;
+  const w: Player = loser === 'blue' ? 'red' : 'blue';
+  const playerWon = loser === 'red';
+  const title = hotseat
+    ? w === 'blue'
+      ? S.end.blueWins
+      : S.end.redWins
+    : playerWon
+      ? S.end.win
+      : S.end.lose;
+  const art = assetUrl(playerWon || hotseat ? 'title_win' : 'title_lose');
+  const fmt = (n: number) => n.toLocaleString('tr-TR');
+  return (
+    <Modal>
+      {art && <img className="end-art" src={art} alt="" />}
+      <h2 className="end-title">{title}</h2>
+      {!hotseat && !playerWon && <p className="end-sub">{S.puns.slip}</p>}
+      <dl className="end-stats">
+        <dt>{S.end.totalMoves}</dt>
+        <dd>{moves}</dd>
+        {!hotseat && (
+          <>
+            <dt>{S.end.totalNodes}</dt>
+            <dd>{fmt(totals.nodes)}</dd>
+            <dt>{S.end.totalPruned}</dt>
+            <dd>{fmt(totals.pruned)}</dd>
+            <dt>{S.end.maxDepth}</dt>
+            <dd>{totals.depth}</dd>
+          </>
+        )}
+      </dl>
+      <div className="modal-buttons">
+        <button className="btn primary" onClick={props.onAgain}>
+          {S.end.again}
+        </button>
+        <button className="btn secondary" onClick={props.onMenu}>
+          {S.end.changeLevel}
+        </button>
+      </div>
+    </Modal>
+  );
+}

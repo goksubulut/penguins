@@ -1,0 +1,89 @@
+// All UI text lives here (section 11.8). The game name is a single constant.
+import type { LevelId } from '../ai/levels';
+
+export const GAME_NAME = 'Penguin Meltdown';
+
+export const LEVEL_TEXT: Record<LevelId, { name: string; emoji: string; algo: string }> = {
+  yavru: { name: 'Yavru', emoji: '🐣', algo: 'Minimax, 2 hamle derinlik' },
+  penguen: { name: 'Penguen', emoji: '🐧', algo: 'Alpha-beta, 4 hamle derinlik' },
+  imparator: { name: 'İmparator', emoji: '👑', algo: 'Alpha-beta + iterative deepening, 1,5 sn' },
+};
+
+export const S = {
+  menu: {
+    chooseLevel: 'Seviye seç',
+    whoStarts: 'Kim başlasın?',
+    me: 'Ben',
+    ai: 'AI',
+    play: 'Oyna',
+    training: 'Eğitim Modu',
+    howto: 'Nasıl Oynanır',
+    hotseat: 'İki kişilik (test)',
+  },
+  howto: {
+    title: 'Nasıl Oynanır',
+    steps: [
+      'Penguenini 8 yönden birinde, istediğin kadar düz kaydır.',
+      'Kalktığın karo çatlar ve bir daha kullanılamaz.',
+      'Sırası geldiğinde hamlesi kalmayan penguen suya düşer!',
+    ],
+    close: 'Anladım',
+  },
+  game: {
+    yourTurn: 'Senin sıran',
+    aiThinking: 'AI düşünüyor…',
+    blueTurn: 'Mavinin sırası',
+    redTurn: 'Kırmızının sırası',
+    move: 'Hamle',
+    undo: 'Geri Al',
+    restart: 'Yeniden Başla',
+    menu: 'Menü',
+    mindPanel: 'Zihin Paneli',
+    ghosts: 'Hayalet Penguenler',
+    territory: 'Bölge haritası',
+  },
+  mind: {
+    title: 'AI Zihin Paneli',
+    nodes: (n: string) => `${n} durum düşündüm`,
+    pruned: (n: string) => `${n} dalı budadım ✂️`,
+    depth: (n: string) => `${n} hamle ileriyi gördüm`,
+    seconds: (n: string) => `${n} sn`,
+    ttHits: (n: string) => `${n} kez hafızamdan hatırladım`,
+    score: 'Puanım',
+    waiting: 'İlk hamlemi bekle…',
+    comment: (v: number, decisive: boolean) =>
+      decisive
+        ? v > 0
+          ? 'Kazandım, kaçış yok'
+          : 'Kaybettim galiba…'
+        : v <= -5
+          ? 'Zor durumdayım'
+          : v >= 5
+            ? 'Öndeyim'
+            : 'Dengeli',
+  },
+  end: {
+    win: 'Kazandın!',
+    lose: 'Suya düştün!',
+    blueWins: 'Mavi kazandı!',
+    redWins: 'Kırmızı kazandı!',
+    totalMoves: 'Toplam hamle',
+    totalNodes: "AI'ın düşündüğü durum",
+    totalPruned: 'Budanan dal',
+    maxDepth: 'En derin seviye',
+    again: 'Tekrar Oyna',
+    changeLevel: 'Seviye Değiştir',
+  },
+  training: {
+    title: 'Eğitim Modu',
+    soon: 'Eğitim Modu yakında (Aşama 8).',
+    back: 'Menü',
+  },
+  // Section 13: English puns, kept in English on purpose.
+  puns: {
+    waddle: 'Waddle I Do Now?',
+    slip: 'Slip Happens',
+    coldFeet: 'Cold Feet',
+    noFloe: 'No Floe Zone',
+  },
+};

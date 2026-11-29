@@ -1,0 +1,22 @@
+{
+  "colors": {
+    "team-blue": "#1A0A76",
+    "team-blue-light": "#C4D8F9",
+    "team-red": "#670626",
+    "team-red-light": "#FFBDC5",
+    "accent": "#F5C66B",
+    "best-path": "#3E9C7E",
+    "pruned": "#9AA5B1",
+    "ice-100": "#F3FAFD",
+    "ice-300": "#B9DCEC",
+    "sea-700": "#1D5C85",
+    "sea-900": "#0B2E45",
+    "text-900": "#1B1E3C",
+    "text-500": "#5E6A86",
+    "panel-bg": "rgba(247, 251, 253, 0.9)"
+  },
+  "fonts": {
+    "heading": "Fredoka",
+    "body": "Nunito"
+  }
+}
