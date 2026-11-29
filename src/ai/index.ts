@@ -10,3 +10,4 @@ export * from './territory';
 export * from './trace';
 export * from './transposition';
 export type { RootResult } from './context';
+export * from './tree';

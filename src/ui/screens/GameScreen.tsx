@@ -3,6 +3,9 @@ import { LEVELS } from '../../ai/levels';
 import { isTerminal, type Player } from '../../engine';
 import { current, slideMs, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
+import { GhostMoves } from '../components/GhostLayer';
+import { ghostCrackSet } from '../components/ghostUtil';
+import type { Move } from '../../engine';
 import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
 import { Modal } from '../components/Modal';
@@ -117,6 +120,10 @@ export function GameScreen() {
     { nodes: 0, pruned: 0, depth: 0 },
   );
 
+  // Hovering a tree node previews it on the position the AI was thinking about.
+  const [preview, setPreview] = useState<Move[] | null>(null);
+  const previewRoot = preview && g.lastSearchState && !thinking ? g.lastSearchState : null;
+
   const bg = assetUrl('bg_game');
   return (
     <div className="screen game-screen" style={bg ? { backgroundImage: `url(${bg})` } : undefined}>
@@ -169,16 +176,30 @@ export function GameScreen() {
       </header>
 
       <main className="game-main">
-        <Board
-          state={s}
-          lastMove={lastMove}
-          interactive={interactive}
-          onMove={g.playMove}
-          poses={{ blue: poseFor('blue'), red: poseFor('red') }}
-          sinking={phase === 'fall' || phase === 'modal' ? loser : null}
-          bubble={shownBubble}
-          showTerritory={g.prefs.territory}
-        />
+        <div className="board-stack">
+          <Board
+            className={previewRoot ? 'hidden' : ''}
+            state={s}
+            lastMove={lastMove}
+            interactive={interactive}
+            onMove={g.playMove}
+            poses={{ blue: poseFor('blue'), red: poseFor('red') }}
+            sinking={phase === 'fall' || phase === 'modal' ? loser : null}
+            bubble={shownBubble}
+            showTerritory={g.prefs.territory}
+          />
+          {previewRoot && preview && (
+            <Board
+              className="preview"
+              state={previewRoot}
+              lastMove={null}
+              interactive={null}
+              poses={{ blue: 'idle', red: 'think' }}
+              overlay={<GhostMoves from={previewRoot} moves={preview} />}
+              ghostCracks={ghostCrackSet(previewRoot, preview)}
+            />
+          )}
+        </div>
         {!hotseat && g.prefs.mindPanel && (
           <MindPanel
             stats={g.lastSearch?.stats ?? null}
@@ -200,6 +221,12 @@ export function GameScreen() {
                   }
                 : null
             }
+            tree={
+              g.lastSearch
+                ? { key: g.aiMoves.length, trace: g.lastSearch.trace, played: g.lastSearch.move }
+                : null
+            }
+            onPreview={setPreview}
           />
         )}
       </main>
