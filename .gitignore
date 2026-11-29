@@ -5,3 +5,5 @@ dist
 # designer master sources are not shipped
 public/assets/**/*@master.*
 design/preview.png
+__pycache__/
+*.pyc
