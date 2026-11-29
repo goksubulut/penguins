@@ -199,6 +199,7 @@ export function GameScreen() {
       <main className="game-main">
         <div className="board-stack">
           <Board
+            key={g.gameId}
             className={previewRoot ? 'hidden' : ''}
             state={s}
             lastMove={lastMove}

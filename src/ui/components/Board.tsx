@@ -189,12 +189,18 @@ export function Board(props: BoardProps) {
         <motion.g
           animate={
             sinking === p
-              ? { y: [0, -6, 40], scale: [1, 1.05, 0.2], opacity: [1, 1, 0] }
-              : poses[p] === 'win'
-                ? { y: [0, -18, 0] }
-                : poses[p] === 'panic'
-                  ? { rotate: [-6, 6, -6] }
-                  : { scaleY: [1, 1.03, 1] }
+              ? { y: [0, -6, 40], scale: [1, 1.05, 0.2], opacity: [1, 1, 0], rotate: 0, scaleY: 1 }
+              : {
+                  // Every pose resets what the others animate: otherwise a penguin that sank
+                  // (opacity 0, scale 0.2) stays invisible in the next game.
+                  opacity: 1,
+                  scale: 1,
+                  ...(poses[p] === 'win'
+                    ? { y: [0, -18, 0], rotate: 0, scaleY: 1 }
+                    : poses[p] === 'panic'
+                      ? { y: 0, rotate: [-6, 6, -6], scaleY: 1 }
+                      : { y: 0, rotate: 0, scaleY: [1, 1.03, 1] }),
+                }
           }
           transition={
             sinking === p
@@ -202,6 +208,8 @@ export function Board(props: BoardProps) {
               : {
                   repeat: Infinity,
                   duration: poses[p] === 'panic' ? 0.35 : poses[p] === 'win' ? 0.6 : 2.4,
+                  opacity: { duration: 0.2 },
+                  scale: { duration: 0.2 },
                 }
           }
         >
