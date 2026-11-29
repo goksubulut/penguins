@@ -5,6 +5,8 @@ import type { AiMoveRecord } from '../../state/gameStore';
 import type { SearchStats } from '../../ai/stats';
 import { S } from '../strings';
 import { CountUp } from './CountUp';
+import { frameStyle } from './frameStyle';
+import { assetUrl } from '../assets/manifest';
 import { TreeView } from './TreeView';
 import type { TraceEvent } from '../../ai/trace';
 import type { Move } from '../../engine';
@@ -16,6 +18,7 @@ import type { EvalName } from '../../ai/evaluate';
 import type { GameState } from '../../engine';
 import { requestCompare } from '../../state/aiClient';
 
+const panelFrame = assetUrl('panel_frame');
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const fmtSec = (ms: number) =>
   (ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: ms < 100 ? 3 : 2 });
@@ -47,7 +50,7 @@ export function MindPanel({
 }: Props) {
   const decisive = value !== null && Math.abs(value) > WIN / 2;
   return (
-    <aside className="mind-panel">
+    <aside className="mind-panel" style={panelFrame ? frameStyle(panelFrame, 150, 36) : undefined}>
       <h2>{S.mind.title}</h2>
       {!stats && !thinking && <p className="muted">{S.mind.waiting}</p>}
       {thinking && liveDepth !== null && (

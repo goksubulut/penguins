@@ -131,8 +131,8 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 48px 24px;
+  gap: 16px;
+  padding: 24px 24px;
   background-image:
     var(--bg-menu),
     linear-gradient(180deg, #cfe9f6 0%, #9fd0e8 55%, var(--sea-700) 56%, var(--sea-900) 100%);
@@ -700,4 +700,144 @@ button {
 }
 .keys {
   font-size: 12px;
+}
+
+/* --- scene background (section 4.4) --- */
+.screen {
+  position: relative;
+  overflow: hidden;
+}
+.screen > :not(.scene):not(.modal-backdrop) {
+  position: relative;
+  z-index: 1;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.scene > div {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.scene-aurora {
+  bottom: auto !important;
+  height: 50%;
+  background-size: 100% 100% !important;
+  opacity: 0.85;
+  animation: aurora 9s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.scene-layer {
+  inset: 0 -40px !important;
+}
+.scene-layer.far {
+  animation: sway 26s ease-in-out infinite alternate;
+  opacity: 0.9;
+}
+.scene-layer.near {
+  animation: sway 14s ease-in-out infinite alternate-reverse;
+}
+.flake {
+  position: absolute;
+  top: -20px;
+  opacity: 0.9;
+  animation-name: snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes sway {
+  from {
+    transform: translateX(-24px);
+  }
+  to {
+    transform: translateX(24px);
+  }
+}
+@keyframes aurora {
+  from {
+    opacity: 0.55;
+    transform: translateY(-2%);
+  }
+  to {
+    opacity: 0.95;
+    transform: translateY(1%);
+  }
+}
+@keyframes snow {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(var(--drift), 105vh) rotate(240deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-layer,
+  .scene-aurora,
+  .flake {
+    animation: none;
+  }
+  .flake {
+    display: none;
+  }
+}
+
+/* --- part-2 UI art --- */
+.btn,
+.icon-btn,
+.level-card {
+  position: relative;
+  overflow: hidden;
+}
+.btn::after,
+.icon-btn::after,
+.level-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--btn-texture, none);
+  background-size: 256px;
+  mix-blend-mode: multiply;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.end-ribbon {
+  margin: -8px auto 4px;
+}
+.end-ribbon.has-art {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  width: 420px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.end-ribbon.has-art .end-title {
+  margin: -16px 0 0;
+  color: var(--team-blue);
+  font-size: 34px;
+}
+.end-art {
+  display: block;
+  margin: -10px auto 0;
+  max-height: 170px;
+}
+.menu-logo img {
+  max-height: 150px;
+  filter: drop-shadow(0 6px 12px rgba(11, 46, 69, 0.25));
+}
+.level-card img {
+  width: 112px;
+  height: 112px;
+}
+.turn img {
+  width: 44px;
+  height: 44px;
 }

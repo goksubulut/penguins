@@ -3,6 +3,7 @@ import { LEVEL_ORDER } from '../../ai/levels';
 import { useGame } from '../../state/gameStore';
 import { assetUrl } from '../assets/manifest';
 import { Modal } from '../components/Modal';
+import { SceneBackground } from '../components/SceneBackground';
 import { GAME_NAME, LEVEL_TEXT, S } from '../strings';
 
 const DEV = import.meta.env.DEV || new URLSearchParams(location.search).has('dev');
@@ -13,6 +14,7 @@ export function MenuScreen() {
   const logo = assetUrl('logo');
   return (
     <div className="screen menu-screen">
+      <SceneBackground scene="menu" />
       <header className="menu-logo">
         {logo ? <img src={logo} alt={GAME_NAME} /> : <h1>{GAME_NAME}</h1>}
       </header>

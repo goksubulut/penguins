@@ -7,8 +7,9 @@ import { loadTheme } from './ui/theme';
 import './ui/styles.css';
 
 document.title = GAME_NAME;
-const menuBg = assetUrl('bg_menu');
-if (menuBg) document.documentElement.style.setProperty('--bg-menu', `url(${menuBg})`);
+
+const btnTexture = assetUrl('btn_texture');
+if (btnTexture) document.documentElement.style.setProperty('--btn-texture', `url(${btnTexture})`);
 
 void loadTheme();
 createRoot(document.getElementById('root')!).render(

@@ -8,6 +8,7 @@ import { TRAINING_POSITIONS } from '../../training/positions';
 import { pathsFromRoot, snapshotAt, stateAt } from '../../training/replay';
 import { runTraining, type Algorithm } from '../../training/run';
 import { Board } from '../components/Board';
+import { SceneBackground } from '../components/SceneBackground';
 import { IconButton } from '../components/IconButton';
 import { TrainingTree } from '../components/TrainingTree';
 import { S } from '../strings';
@@ -115,6 +116,7 @@ export function TrainingScreen() {
 
   return (
     <div className="screen training-screen">
+      <SceneBackground scene="game" />
       <header className="top-bar">
         <h2 className="training-title">{T.title}</h2>
         <label className="field">

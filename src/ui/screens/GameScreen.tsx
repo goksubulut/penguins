@@ -3,6 +3,7 @@ import { LEVELS } from '../../ai/levels';
 import { isTerminal, type Player } from '../../engine';
 import { current, slideMs, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
+import { SceneBackground } from '../components/SceneBackground';
 import { GhostMoves } from '../components/GhostLayer';
 import { GhostArrows, GhostReplay } from '../components/GhostReplay';
 import { useGhostFrame } from '../components/useGhostFrame';
@@ -131,9 +132,9 @@ export function GameScreen() {
   const ghostFrame = useGhostFrame(ghost?.timeline ?? null, ghost?.key ?? null);
   const ghostMoves = ghostFrameMoves(ghost?.timeline ?? null, ghostFrame);
 
-  const bg = assetUrl('bg_game');
   return (
-    <div className="screen game-screen" style={bg ? { backgroundImage: `url(${bg})` } : undefined}>
+    <div className="screen game-screen">
+      <SceneBackground scene="game" />
       <header className="top-bar">
         <div className={`turn turn-${s.toMove}`}>
           {badge ? <img src={badge} alt="" /> : <span className="badge-ph" />}
@@ -296,8 +297,19 @@ function EndModal(props: {
   const fmt = (n: number) => n.toLocaleString('tr-TR');
   return (
     <Modal>
-      {art && <img className="end-art" src={art} alt="" />}
-      <h2 className="end-title">{title}</h2>
+      {playerWon || hotseat ? (
+        <div
+          className={`end-ribbon${art ? ' has-art' : ''}`}
+          style={art ? { backgroundImage: `url(${art})` } : undefined}
+        >
+          <h2 className="end-title">{title}</h2>
+        </div>
+      ) : (
+        <>
+          {art && <img className="end-art" src={art} alt="" />}
+          <h2 className="end-title">{title}</h2>
+        </>
+      )}
       {!hotseat && !playerWon && <p className="end-sub">{S.puns.slip}</p>}
       <dl className="end-stats">
         <dt>{S.end.totalMoves}</dt>

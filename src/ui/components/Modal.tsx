@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { assetUrl } from '../assets/manifest';
+import { frameStyle } from './frameStyle';
 
 export function Modal({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
   const frame = assetUrl('modal_frame');
@@ -13,9 +14,7 @@ export function Modal({ children, onClose }: { children: ReactNode; onClose?: ()
     >
       <motion.div
         className="modal"
-        style={
-          frame ? { borderImage: `url(${frame}) 96 fill / 48px`, borderStyle: 'solid' } : undefined
-        }
+        style={frame ? frameStyle(frame) : undefined}
         initial={{ scale: 0.85, y: 20 }}
         animate={{ scale: 1, y: 0 }}
         onClick={(e) => e.stopPropagation()}
