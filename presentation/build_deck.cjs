@@ -102,24 +102,12 @@ async function main() {
   });
 
   // ------------------------------------------------------------ helpers
-  let stickerNo = 0;
-  const sticker = (slide, x, y, s = 0.9, dark = false) =>
-    slide.addText('sticker', {
-      shape: pres.ShapeType.roundRect,
-      x,
-      y,
-      w: s,
-      h: s,
-      rectRadius: 0.2,
-      fill: { color: dark ? '2A0B3E' : 'FFFFFF', transparency: 70 },
-      line: { color: dark ? HEX.accent1 : HEX.dk2, width: 1, dashType: 'dash' },
-      fontSize: 9,
-      italic: true,
-      color: dark ? HEX.accent1 : HEX.dk2,
-      align: 'center',
-      valign: 'middle',
-      objectName: `Sticker placeholder ${++stickerNo}`,
-    });
+  // Stickers (provided by us, backgrounds removed by make_stickers.py)
+  const sticker = async (slide, file, x, y, h, rotate = 0) => {
+    const f = `stickers/${file}.png`;
+    const m = await size(f);
+    slide.addImage({ path: A(f), x, y, h, w: (h * m.width) / m.height, rotate, altText: 'Decorative sticker', objectName: `Sticker ${file}` });
+  };
   const script = (slide, text, o) =>
     slide.addText(text, {
       isTextBox: true,
@@ -206,11 +194,10 @@ async function main() {
       ],
       { isTextBox: true, x: 0.65, y: 5.95, w: 7.4, h: 0.5, fontSize: 22, color: C.background1, margin: 0, objectName: 'Authors' },
     );
-    body(s, 'goksubulut.github.io/penguins', { x: 0.65, y: 6.5, w: 5, h: 0.35, fontSize: 13, color: C.accent2, bold: true });
     await img(s, 'penguin_red_smug.png', { x: 8.35, y: 4.15, h: 3.0, alt: 'Red AI penguin with a beanie' });
     await img(s, 'penguin_blue_ready.png', { x: 10.5, y: 3.85, h: 3.3, alt: 'Blue player penguin with a scarf' });
-    sticker(s, 11.9, 0.45, 0.9, true);
-    sticker(s, 7.25, 5.95, 0.8, true);
+    await sticker(s, 's2_stars_black_pink', 11.45, 0.3, 1.45, 8);
+    await sticker(s, 's3_sparkle_pink', 7.0, 5.7, 1.05);
     s.addNotes(
       'Hi everyone, we are Göksu Bulut and Zeynep Yağmur Tokmakcı. Our project is Penguin Meltdown: a browser game where you play against an AI whose main algorithm is alpha-beta pruning from the Adversarial Search lectures. We will introduce the game, explain the algorithms and the technologies we used, and finish with a live demo.',
     );
@@ -219,31 +206,28 @@ async function main() {
   // ============================================================ 2. WHAT'S THE GAME?
   {
     const s = pres.addSlide({ masterName: 'Light content', sectionTitle: 'Intro' });
-    s.addText('WHAT’S', {
-      isTextBox: true,
-      x: 0.6,
-      y: 0.55,
-      w: 6,
-      h: 1.3,
-      fontFace: THEME.headFontFace,
-      fontSize: 72,
-      bold: true,
-      color: C.text1,
-      margin: 0,
-    });
-    script(s, 'the', { x: 0.75, y: 1.65, w: 2, h: 1.4, fontSize: 96, color: C.text2 });
-    s.addText('GAME?', {
-      isTextBox: true,
-      x: 2.25,
-      y: 1.75,
-      w: 5,
-      h: 1.3,
-      fontFace: THEME.headFontFace,
-      fontSize: 72,
-      bold: true,
-      color: C.text1,
-      margin: 0,
-    });
+    s.addText(
+      [
+        { text: 'WHAT’S', options: { breakLine: true } },
+        { text: 'the ', options: { fontFace: SCRIPT, bold: false, fontSize: 92, color: C.text2 } },
+        { text: 'GAME?' },
+      ],
+      {
+        isTextBox: true,
+        x: 0.6,
+        y: 0.42,
+        w: 6.0,
+        h: 2.75,
+        fontFace: THEME.headFontFace,
+        fontSize: 72,
+        bold: true,
+        color: C.text1,
+        margin: 0,
+        valign: 'top',
+        lineSpacingMultiple: 0.92,
+        objectName: 'Title: What is the game',
+      },
+    );
     body(
       s,
       'Two penguins share a 7 × 7 sheet of ice. You are blue, the AI is red. Penguins slide like a chess queen, and every move cracks the tile they leave. The ice melts away until somebody is stuck — and falls into the sea.',
@@ -255,8 +239,8 @@ async function main() {
     card(s, 6.85, 0.75, 5.85, 3.55, C.background1, 'Screenshot frame');
     await img(s, 'shot_game.jpg', { x: 7.0, y: 0.9, w: 5.55, alt: 'Game screen with the board and the AI Mind Panel' });
     await img(s, 'penguin_blue_slide.png', { x: 8.1, y: 4.55, w: 3.4, alt: 'Blue penguin sliding on its belly' });
-    sticker(s, 12.05, 4.6, 0.8);
-    sticker(s, 5.6, 0.55, 0.8);
+    await sticker(s, 's4_bubble', 11.75, 4.35, 1.15);
+    await sticker(s, 's11_lotus', 0.6, 5.85, 0.85);
     s.addNotes(
       'The game in one sentence: two penguins on melting ice. Each turn you slide your penguin in a straight line, any distance, in one of eight directions. The tile you start from breaks. If it is your turn and you cannot move, you lose. It runs in the browser, and on the right of the screen the AI explains what it is thinking.',
     );
@@ -279,7 +263,7 @@ async function main() {
       script(s, steps[i][1], { x: x + 1.05, y: 4.45, w: 2.6, h: 0.8, fontSize: 40, color: C.background1 });
       body(s, steps[i][2], { x: x + 0.3, y: 5.3, w: 3.3, h: 1.2, fontSize: 13.5, color: C.background2 });
     }
-    sticker(s, 11.95, 0.45, 0.8);
+    await sticker(s, 's5_bunnies', 10.35, 0.5, 0.75);
     s.addNotes(
       'Three rules. One: you slide like a queen until something stops you. Two: the tile you start from cracks, so the board gets smaller every turn. Three: if you have no legal move on your turn, you lose. Because one tile breaks per move, a 7 by 7 game can last at most 47 moves, and there are no draws.',
     );
@@ -341,7 +325,7 @@ async function main() {
       pill(s, lv[i][3], x + 0.3, 5.3, 1.75, { fill: C.accent1, color: C.text1 });
       body(s, lv[i][4], { x: x + 0.3, y: 5.8, w: 3.3, h: 0.8, fontSize: 12.5, color: C.background2 });
     }
-    sticker(s, 11.95, 0.45, 0.8);
+    await sticker(s, 's10_lily', 11.65, 0.28, 1.15, -10);
     s.addNotes(
       'There are three difficulty levels, each a step through the lecture material. The Chick uses plain depth-2 minimax. The Penguin uses alpha-beta at depth 4. The Emperor adds everything on top: iterative deepening with a 1.5 second limit, move ordering, a transposition table and a weighted evaluation function.',
     );
@@ -355,8 +339,8 @@ async function main() {
     s.addText('HOOD', { isTextBox: true, x: 0.6, y: 2.95, w: 7.5, h: 2.1, fontFace: THEME.headFontFace, fontSize: 150, bold: true, color: C.background1, margin: 0 });
     body(s, 'Minimax, alpha-beta and the tricks that make it fast', { x: 0.7, y: 5.15, w: 7, h: 0.5, fontSize: 18, italic: true, fontFace: THEME.headFontFace, color: C.background2 });
     await img(s, 'penguin_red_think.png', { x: 9.1, y: 1.3, h: 4.9, alt: 'Red penguin thinking' });
-    sticker(s, 8.2, 1.0, 0.9, true);
-    sticker(s, 12.1, 5.7, 0.8, true);
+    await sticker(s, 's6_rainbow_star', 7.75, 0.55, 1.6);
+    await sticker(s, 's7_piano', 11.7, 4.75, 1.9, -12);
     s.addNotes('Now let us look at how the AI actually decides.');
   }
 
@@ -599,7 +583,7 @@ async function main() {
       script(s, tiles[i][1], { x: x + 0.2, y: 5.0, w: 2.6, h: 0.65, fontSize: 30, color: C.text2 });
       body(s, tiles[i][2], { x: x + 0.2, y: 5.65, w: 2.5, h: 0.95, fontSize: 12 });
     }
-    sticker(s, 11.95, 0.45, 0.8);
+    await sticker(s, 's1_this_is_not_ai', 11.45, 0.22, 1.3, 6);
     s.addNotes(
       'A big part of the project is making the AI visible. The search algorithms never draw anything; they only record a trace of events — enter, leaf, update, prune, exit. The Mind Panel shows the counters, the score and the top of the search tree. Ghost penguins replay real lines from the search before the AI moves, flashing red when they enter a pruned branch, and finish with arrows for the chosen move and the expected reply. The territory map shows the breadth-first search used in the evaluation.',
     );
@@ -724,7 +708,7 @@ async function main() {
     await img(s, 'qr.png', { x: 9.45, y: 1.6, w: 2.8, alt: 'QR code to goksubulut.github.io/penguins' });
     s.addText('Play along', { isTextBox: true, x: 9.15, y: 4.5, w: 3.4, h: 0.45, fontFace: SCRIPT, fontSize: 30, color: C.text2, align: 'center', margin: 0 });
     s.addText('goksubulut.github.io/penguins', { isTextBox: true, x: 9.15, y: 4.98, w: 3.4, h: 0.35, fontSize: 12, bold: true, color: C.text1, align: 'center', margin: 0 });
-    sticker(s, 8.3, 5.9, 0.9, true);
+    await sticker(s, 's8_rainbow_road', 7.7, 5.1, 1.85);
     s.addNotes(
       'Demo plan: one, the menu and the three opponents. Two, a game against the Penguin with ghost penguins on, so you can see the search replayed before each AI move. Three, the Mind Panel: the tree, hovering a node to preview it on the board, and the minimax comparison button. Four, the territory map. Five, Training Mode on the slide 11 position, stepping until the pruning. Everyone can play along with the QR code.',
     );
@@ -744,10 +728,9 @@ async function main() {
       ],
       { isTextBox: true, x: 0.65, y: 5.55, w: 7.4, h: 0.5, fontSize: 20, color: C.background1, margin: 0, objectName: 'Authors' },
     );
-    body(s, 'Play: goksubulut.github.io/penguins  ·  Code: github.com/goksubulut/penguins', { x: 0.65, y: 6.1, w: 8, h: 0.4, fontSize: 13, color: C.accent2, bold: true });
     await img(s, 'penguin_blue_win.png', { x: 8.4, y: 2.6, h: 3.9, alt: 'Blue penguin celebrating' });
     await img(s, 'penguin_red_win.png', { x: 10.6, y: 2.9, h: 3.6, alt: 'Red penguin celebrating' });
-    sticker(s, 11.9, 0.5, 0.9, true);
+    await sticker(s, 's9_vine', 11.35, -0.05, 3.0);
     s.addNotes('Thank you for listening — we are happy to take questions.');
   }
 

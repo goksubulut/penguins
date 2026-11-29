@@ -14,8 +14,8 @@ PowerPoint will substitute other fonts:
 
 ## Stickers and backgrounds
 
-- Dashed boxes labelled **sticker** are placeholders: drop a sticker on top and delete the box (each is named
-  `Sticker placeholder N` in the Selection Pane).
+- Stickers come from `assets/source/stickers/`; `python3 make_stickers.py` removes their backgrounds into
+  `assets/stickers/`. In PowerPoint each one is named `Sticker <name>` in the Selection Pane.
 - Backgrounds are `assets/bg_dark.jpg`, `assets/bg_dark_content.jpg`, `assets/bg_light.jpg` and `assets/bg_divider.jpg` (1920×1080). Replace a
   file with the same name and rebuild, or change the layout background in PowerPoint (View → Slide Master).
 

@@ -72,8 +72,11 @@ div = crop169(flowers, cy=0.55).filter(ImageFilter.GaussianBlur(10))
 div = veil(div, (32, 8, 52), 0.72, "left")
 grain(div).save(OUT / "bg_divider.jpg", quality=90)
 
-# Light content slides: the dancer photo as a soft lavender wash
-light = ImageEnhance.Color(crop169(dancer, cy=0.45)).enhance(1.6).filter(ImageFilter.GaussianBlur(40))
-light = veil(light, (244, 239, 252), 0.74)
+# Light content slides: the dancer photo, softened and lifted so dark text stays readable
+dancer = Image.open(SRC / "bg_light_new.webp").convert("RGB")
+light = crop169(dancer, cy=0.5).filter(ImageFilter.GaussianBlur(14))
+light = ImageEnhance.Color(light).enhance(1.2)
+light = light.point(lambda v: int(118 + v * 0.54))  # lift the dark silhouettes: darkest tone ≈ 118
+light = veil(light, (246, 241, 252), 0.38)
 grain(light, 4).save(OUT / "bg_light.jpg", quality=90)
 print("backgrounds written")
