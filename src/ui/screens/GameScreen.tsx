@@ -4,7 +4,9 @@ import { isTerminal, type Player } from '../../engine';
 import { current, slideMs, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
 import { GhostMoves } from '../components/GhostLayer';
-import { ghostCrackSet } from '../components/ghostUtil';
+import { GhostArrows, GhostReplay } from '../components/GhostReplay';
+import { useGhostFrame } from '../components/useGhostFrame';
+import { ghostCrackSet, ghostFrameMoves } from '../components/ghostUtil';
 import type { Move } from '../../engine';
 import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
@@ -124,6 +126,11 @@ export function GameScreen() {
   const [preview, setPreview] = useState<Move[] | null>(null);
   const previewRoot = preview && g.lastSearchState && !thinking ? g.lastSearchState : null;
 
+  // Layer 3: ghost replay of the real search before the AI's move.
+  const ghost = g.ghost;
+  const ghostFrame = useGhostFrame(ghost?.timeline ?? null, ghost?.key ?? null);
+  const ghostMoves = ghostFrameMoves(ghost?.timeline ?? null, ghostFrame);
+
   const bg = assetUrl('bg_game');
   return (
     <div className="screen game-screen" style={bg ? { backgroundImage: `url(${bg})` } : undefined}>
@@ -159,6 +166,19 @@ export function GameScreen() {
               active={g.prefs.mindPanel}
               onClick={() => g.togglePref('mindPanel')}
             />
+            {g.prefs.ghosts && (
+              <div className="speed" role="group" aria-label={S.game.ghostSpeed}>
+                {(['slow', 'normal', 'fast'] as const).map((v) => (
+                  <button
+                    key={v}
+                    className={g.prefs.ghostSpeed === v ? 'on' : ''}
+                    onClick={() => g.setGhostSpeed(v)}
+                  >
+                    {S.game.speeds[v]}
+                  </button>
+                ))}
+              </div>
+            )}
             <IconButton
               icon="icon_ghost"
               label={S.game.ghosts}
@@ -187,6 +207,15 @@ export function GameScreen() {
             sinking={phase === 'fall' || phase === 'modal' ? loser : null}
             bubble={shownBubble}
             showTerritory={g.prefs.territory}
+            overlay={
+              ghost ? (
+                <GhostReplay root={ghost.root} timeline={ghost.timeline} frame={ghostFrame} />
+              ) : undefined
+            }
+            topOverlay={
+              ghost ? <GhostArrows timeline={ghost.timeline} frame={ghostFrame} /> : undefined
+            }
+            ghostCracks={ghost ? ghostCrackSet(ghost.root, ghostMoves) : undefined}
           />
           {previewRoot && preview && (
             <Board

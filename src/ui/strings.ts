@@ -40,6 +40,8 @@ export const S = {
     menu: 'Menü',
     mindPanel: 'Zihin Paneli',
     ghosts: 'Hayalet Penguenler',
+    ghostSpeed: 'Hayalet hızı',
+    speeds: { slow: 'Yavaş', normal: 'Normal', fast: 'Hızlı' },
     territory: 'Bölge haritası',
   },
   mind: {
