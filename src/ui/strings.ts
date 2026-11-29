@@ -51,6 +51,13 @@ export const S = {
     ttHits: (n: string) => `${n} kez hafızamdan hatırladım`,
     score: 'Puanım',
     waiting: 'İlk hamlemi bekle…',
+    compare: 'Minimax ile karşılaştır',
+    comparing: 'Minimax çalışıyor…',
+    compareDepth: (d: number) => `Aynı pozisyon, ${d} hamle derinlik`,
+    minimax: 'Minimax',
+    alphabeta: 'Alpha-beta',
+    sameMove: (p: number) => `Aynı hamle, %${p} daha az düşünerek`,
+    sameValue: (p: number) => `Aynı puan, %${p} daha az düşünerek`,
     comment: (v: number, decisive: boolean) =>
       decisive
         ? v > 0

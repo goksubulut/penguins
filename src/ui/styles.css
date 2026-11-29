@@ -441,3 +441,48 @@ button {
   gap: 16px;
   color: #fff;
 }
+
+.compare-btn {
+  width: 100%;
+  margin-top: 14px;
+  font-size: 17px;
+}
+.compare {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+.compare p {
+  margin: 0;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 72px;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.compare-row b {
+  text-align: right;
+}
+.bar-track {
+  height: 14px;
+  background: var(--ice-100);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  border-radius: 7px;
+  transition: width 0.8s ease;
+}
+.bar-mm {
+  background: var(--pruned);
+}
+.bar-ab {
+  background: var(--best-path);
+}
+.compare-sentence {
+  font-weight: 800;
+  color: var(--best-path);
+}

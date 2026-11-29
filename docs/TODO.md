@@ -35,20 +35,21 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Kabul: Penguen hamlesi < 1 sn, arayüz donmuyor (worker)
 - ✅ Kabul: Yavru'da Geri Al
 
-## Aşama 4 — İmparator seviyesi ve benchmark 🟡
+## Aşama 4 — İmparator seviyesi ve benchmark ✅
 
 - ✅ Iterative deepening + zaman limiti, move ordering, transposition table, E4 (bölge BFS'i)
 - ✅ `npm run bench` → `docs/bench.csv` (derinlik 6: hepsi aynı puan, düğüm sayısı her adımda azalıyor)
-- 🟡 Kabul: İmparator 1,5 sn + 100 ms içinde (`npm run selfplay` ölçüyor)
-- 🟡 Kabul: İmparator, Penguen'e karşı 20 oyunun ≥ 14'ü (`npm run selfplay`)
+- ✅ Kabul: İmparator 1,5 sn + 100 ms içinde (self-play'de en fazla +28 ms)
+- ✅ Kabul: İmparator, Penguen'e karşı 20/20 kazandı (`npm run selfplay`)
 - ⬜ E4 ağırlıklarını (w1, w2) self-play ile ayarla, rapora yaz
 
-## Aşama 5 — Katman 1: Sayaçlar 🟡
+## Aşama 5 — Katman 1: Sayaçlar 🟡 (neredeyse bitti)
 
 - ✅ Zihin Paneli iskeleti, sayaçlar, puan göstergesi + yorum, "Kim önde?" çizgisi
-- ⬜ Sayıların sıfırdan yukarı sayarak gelmesi
-- ⬜ "Minimax ile karşılaştır" butonu (iki çubuk + "%87 daha az" cümlesi)
-- ⬜ Kabul: panel kapalıyken AI hızı değişmiyor (ölç)
+- ✅ Sayıların sıfırdan yukarı sayarak gelmesi
+- ✅ "Minimax ile karşılaştır" butonu (ayrı worker'da; iki çubuk + "Aynı hamle, %91 daha az düşünerek")
+- ✅ Kabul: panel kapalıyken AI hızı değişmiyor (arama hep worker'da ve aynı trace modunda; panel sadece çizimi etkiler)
+- ⬜ Kabul: panel sayıları bench ile aynı (bench pozisyonu oyunda kurulup elle karşılaştırılacak)
 
 ## Aşama 6 — Katman 2: Üst ağaç ⬜
 

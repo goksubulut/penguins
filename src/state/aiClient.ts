@@ -1,6 +1,7 @@
 // Talks to the AI Web Worker. `cancel` terminates the worker (a running search is
 // synchronous inside it); a fresh worker is created on the next request.
-import type { FromWorker, ToWorker } from '../ai/ai.worker';
+import type { CompareSide, FromWorker, ToWorker } from '../ai/ai.worker';
+import type { EvalName } from '../ai/evaluate';
 import type { LevelId } from '../ai/levels';
 import type { SearchResult } from '../ai/search';
 import type { SearchStats } from '../ai/stats';
@@ -33,7 +34,7 @@ export function requestSearch(
       const m = ev.data;
       if (m.id !== id) return;
       if (m.type === 'progress') onProgress?.(m.depth, m.stats, m.best);
-      else {
+      else if (m.type === 'result') {
         pending = null;
         resolve(m.result);
       }
@@ -54,4 +55,21 @@ export function cancelSearch(): void {
 /** New game: forget the transposition table. */
 export function resetAI(): void {
   worker?.postMessage({ type: 'reset' } satisfies ToWorker);
+}
+
+/** "Minimax ile karşılaştır": runs in a separate short-lived worker so it never blocks the game AI. */
+export function requestCompare(
+  state: GameState,
+  depth: number,
+  evalName: EvalName,
+): Promise<{ minimax: CompareSide; alphabeta: CompareSide }> {
+  const w = new Worker(new URL('../ai/ai.worker.ts', import.meta.url), { type: 'module' });
+  return new Promise((resolve) => {
+    w.onmessage = (ev: MessageEvent<FromWorker>) => {
+      if (ev.data.type !== 'compared') return;
+      resolve({ minimax: ev.data.minimax, alphabeta: ev.data.alphabeta });
+      w.terminate();
+    };
+    w.postMessage({ type: 'compare', id: 0, state, depth, eval: evalName } satisfies ToWorker);
+  });
 }

@@ -55,6 +55,8 @@ interface GameStore {
   /** Live iterative-deepening progress while thinking. */
   progress: { depth: number; stats: SearchStats } | null;
   lastSearch: SearchResult | null;
+  /** The position the last AI search was run on. */
+  lastSearchState: GameState | null;
   aiMoves: AiMoveRecord[];
   seed: number;
   /** Bumped on every new game; async work from an older game is ignored. */
@@ -85,6 +87,7 @@ export const useGame = create<GameStore>((set, get) => ({
   thinking: false,
   progress: null,
   lastSearch: null,
+  lastSearchState: null,
   aiMoves: [],
   seed: 1,
   gameId: 0,
@@ -113,6 +116,7 @@ export const useGame = create<GameStore>((set, get) => ({
       thinking: false,
       progress: null,
       lastSearch: null,
+      lastSearchState: null,
       aiMoves: [],
       seed: (Math.random() * 2 ** 31) | 0,
       gameId: s.gameId + 1,
@@ -166,6 +170,7 @@ export const useGame = create<GameStore>((set, get) => ({
         thinking: false,
         progress: null,
         lastSearch: res,
+        lastSearchState: s,
         aiMoves: [...g.aiMoves, { ply: s.ply, value: res.value, stats: res.stats }],
       }));
       get().playMove(res.move);

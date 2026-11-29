@@ -4,7 +4,14 @@ import { WIN } from '../../engine';
 import type { AiMoveRecord } from '../../state/gameStore';
 import type { SearchStats } from '../../ai/stats';
 import { S } from '../strings';
+import { CountUp } from './CountUp';
 import { Icon } from './IconButton';
+import { useState } from 'react';
+import { sameMove } from '../../ai/ordering';
+import type { CompareSide } from '../../ai/ai.worker';
+import type { EvalName } from '../../ai/evaluate';
+import type { GameState } from '../../engine';
+import { requestCompare } from '../../state/aiClient';
 
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const fmtSec = (ms: number) =>
@@ -17,9 +24,11 @@ interface Props {
   liveDepth: number | null;
   showTT: boolean;
   history: AiMoveRecord[];
+  /** Position + settings for the "compare with minimax" button. */
+  compare: { state: GameState; depth: number; eval: EvalName } | null;
 }
 
-export function MindPanel({ stats, value, thinking, liveDepth, showTT, history }: Props) {
+export function MindPanel({ stats, value, thinking, liveDepth, showTT, history, compare }: Props) {
   const decisive = value !== null && Math.abs(value) > WIN / 2;
   return (
     <aside className="mind-panel">
@@ -33,21 +42,40 @@ export function MindPanel({ stats, value, thinking, liveDepth, showTT, history }
       {stats && (
         <ul className="counters">
           <li>
-            <Icon name="icon_node" size={18} /> <b>{fmt(stats.nodes)}</b> {S.mind.nodes('').trim()}
+            <Icon name="icon_node" size={18} />{' '}
+            <b>
+              <CountUp value={stats.nodes} format={(n) => fmt(Math.round(n))} />
+            </b>{' '}
+            {S.mind.nodes('').trim()}
           </li>
           <li>
-            <Icon name="icon_scissors" size={18} /> <b>{fmt(stats.prunedChildren)}</b>{' '}
+            <Icon name="icon_scissors" size={18} />{' '}
+            <b>
+              <CountUp value={stats.prunedChildren} format={(n) => fmt(Math.round(n))} />
+            </b>{' '}
             {S.mind.pruned('').trim()}
           </li>
           <li>
-            <Icon name="icon_depth" size={18} /> <b>{stats.depth}</b> {S.mind.depth('').trim()}
+            <Icon name="icon_depth" size={18} />{' '}
+            <b>
+              <CountUp value={stats.depth} format={(n) => String(Math.round(n))} />
+            </b>{' '}
+            {S.mind.depth('').trim()}
           </li>
           <li>
-            <Icon name="icon_clock" size={18} /> <b>{fmtSec(stats.timeMs)}</b> sn
+            <Icon name="icon_clock" size={18} />{' '}
+            <b>
+              <CountUp value={stats.timeMs} format={fmtSec} />
+            </b>{' '}
+            sn
           </li>
           {showTT && (
             <li>
-              🧠 <b>{fmt(stats.ttHits)}</b> {S.mind.ttHits('').trim()}
+              🧠{' '}
+              <b>
+                <CountUp value={stats.ttHits} format={(n) => fmt(Math.round(n))} />
+              </b>{' '}
+              {S.mind.ttHits('').trim()}
             </li>
           )}
         </ul>
@@ -66,6 +94,7 @@ export function MindPanel({ stats, value, thinking, liveDepth, showTT, history }
         </div>
       )}
       {history.length > 1 && <ScoreLine history={history} />}
+      {compare && !thinking && <Compare key={compare.state.hash} {...compare} />}
     </aside>
   );
 }
@@ -82,5 +111,58 @@ function ScoreLine({ history }: { history: AiMoveRecord[] }) {
       <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="var(--pruned)" strokeDasharray="4 4" />
       <polyline points={pts.join(' ')} fill="none" stroke="var(--team-red)" strokeWidth={2.5} />
     </svg>
+  );
+}
+
+function Compare({
+  state,
+  depth,
+  eval: evalName,
+}: {
+  state: GameState;
+  depth: number;
+  eval: EvalName;
+}) {
+  const [res, setRes] = useState<{ minimax: CompareSide; alphabeta: CompareSide } | 'busy' | null>(
+    null,
+  );
+  if (res === null) {
+    return (
+      <button
+        className="btn secondary compare-btn"
+        onClick={() => {
+          setRes('busy');
+          void requestCompare(state, depth, evalName).then(setRes);
+        }}
+      >
+        {S.mind.compare}
+      </button>
+    );
+  }
+  if (res === 'busy') return <p className="muted">{S.mind.comparing}</p>;
+  const { minimax: mm, alphabeta: ab } = res;
+  const pct = Math.round((100 * (mm.nodes - ab.nodes)) / Math.max(1, mm.nodes));
+  return (
+    <div className="compare">
+      <p className="muted">{S.mind.compareDepth(depth)}</p>
+      {[
+        { label: S.mind.minimax, side: mm, cls: 'bar-mm' },
+        { label: S.mind.alphabeta, side: ab, cls: 'bar-ab' },
+      ].map(({ label, side, cls }) => (
+        <div key={label} className="compare-row">
+          <span>{label}</span>
+          <div className="bar-track">
+            <div
+              className={`bar ${cls}`}
+              style={{ width: `${Math.max(2, (100 * side.nodes) / mm.nodes)}%` }}
+            />
+          </div>
+          <b>{fmt(side.nodes)}</b>
+        </div>
+      ))}
+      <p className="compare-sentence">
+        {sameMove(mm.move, ab.move) ? S.mind.sameMove(pct) : S.mind.sameValue(pct)}
+      </p>
+    </div>
   );
 }

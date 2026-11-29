@@ -187,6 +187,19 @@ export function GameScreen() {
             liveDepth={g.progress?.depth ?? null}
             showTT={level.tt}
             history={g.aiMoves}
+            compare={
+              g.lastSearchState && g.lastSearch
+                ? {
+                    state: g.lastSearchState,
+                    // Minimax is exponential: compare at most 4 moves deep.
+                    depth: Math.min(
+                      level.algorithm === 'iterative' ? g.lastSearch.stats.depth : level.depth,
+                      4,
+                    ),
+                    eval: level.eval,
+                  }
+                : null
+            }
           />
         )}
       </main>
