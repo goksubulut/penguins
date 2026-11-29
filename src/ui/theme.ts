@@ -20,7 +20,7 @@ export const DEFAULT_COLORS = {
 };
 export type ColorToken = keyof typeof DEFAULT_COLORS;
 
-export const DEFAULT_FONTS = { heading: 'Fredoka', body: 'Nunito' };
+export const DEFAULT_FONTS = { heading: 'Fraunces', body: 'Nunito' };
 
 /** Live colour values (updated once theme.json is loaded). Use CSS vars where possible. */
 export const colors: Record<ColorToken, string> = { ...DEFAULT_COLORS };
@@ -31,7 +31,7 @@ export const cssVar = (t: ColorToken): string => `var(--${t})`;
 function apply(c: Record<string, string>, f: { heading: string; body: string }) {
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(c)) root.setProperty(`--${k}`, v);
-  root.setProperty('--font-heading', `'${f.heading}', system-ui, sans-serif`);
+  root.setProperty('--font-heading', `'${f.heading}', Georgia, serif`);
   root.setProperty('--font-body', `'${f.body}', system-ui, sans-serif`);
 }
 

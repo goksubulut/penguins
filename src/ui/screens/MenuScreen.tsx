@@ -1,3 +1,6 @@
+// Main menu (section 3.1) — editorial layout: typographic cover on the left,
+// the selected opponent as the "cover star" on the right.
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { LEVEL_ORDER } from '../../ai/levels';
 import { useGame } from '../../state/gameStore';
@@ -11,63 +14,104 @@ const DEV = import.meta.env.DEV || new URLSearchParams(location.search).has('dev
 export function MenuScreen() {
   const { level, setLevel, first, setFirst, startGame, setScreen } = useGame();
   const [howto, setHowto] = useState(false);
-  const logo = assetUrl('logo');
+  const [title1, ...rest] = GAME_NAME.split(' ');
+  const art = assetUrl(`card_level_${level}`);
+  const t = LEVEL_TEXT[level];
+
   return (
     <div className="screen menu-screen">
       <SceneBackground scene="menu" />
-      <header className="menu-logo">
-        {logo ? <img src={logo} alt={GAME_NAME} /> : <h1>{GAME_NAME}</h1>}
+      <div className="menu-veil" aria-hidden />
+
+      <header className="masthead">
+        <span className="kicker" lang="en">
+          {S.menu.kicker}
+        </span>
+        <nav className="masthead-links">
+          <button onClick={() => setHowto(true)}>{S.menu.howto}</button>
+          <button onClick={() => setScreen('training')}>{S.menu.training} →</button>
+        </nav>
       </header>
 
-      <section>
-        <h3>{S.menu.chooseLevel}</h3>
-        <div className="level-cards">
-          {LEVEL_ORDER.map((id) => {
-            const art = assetUrl(`card_level_${id}`);
-            const t = LEVEL_TEXT[id];
-            return (
+      <main className="cover">
+        <section className="cover-text">
+          <p className="eyebrow">{S.menu.eyebrow}</p>
+          <h1 className="cover-title">
+            <span>{title1}</span>
+            <em>{rest.join(' ')}</em>
+          </h1>
+          <p className="deck">{S.menu.deck}</p>
+
+          <div className="levels" role="radiogroup" aria-label={S.menu.chooseLevel}>
+            <p className="section-label">{S.menu.chooseLevel}</p>
+            {LEVEL_ORDER.map((id, i) => (
               <button
                 key={id}
-                className={`level-card${level === id ? ' selected' : ''}`}
+                role="radio"
+                aria-checked={level === id}
+                className={`level-row${level === id ? ' selected' : ''}`}
                 onClick={() => setLevel(id)}
               >
-                {art ? <img src={art} alt="" /> : <span className="level-emoji">{t.emoji}</span>}
-                <span className="level-name">{t.name}</span>
-                <span className="level-algo">{t.algo}</span>
+                <span className="level-no">0{i + 1}</span>
+                <span className="level-name">{LEVEL_TEXT[id].name}</span>
+                <span className="level-algo">{LEVEL_TEXT[id].algo}</span>
               </button>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
 
-      <section className="who-starts">
-        <h3>{S.menu.whoStarts}</h3>
-        <div className="segmented">
-          <button className={first === 'blue' ? 'on' : ''} onClick={() => setFirst('blue')}>
-            {S.menu.me}
-          </button>
-          <button className={first === 'red' ? 'on' : ''} onClick={() => setFirst('red')}>
-            {S.menu.ai}
-          </button>
-        </div>
-      </section>
+          <div className="cover-actions">
+            <div className="first-move" role="radiogroup" aria-label={S.menu.firstMove}>
+              <span className="section-label">{S.menu.firstMove}</span>
+              <button
+                role="radio"
+                aria-checked={first === 'blue'}
+                className={first === 'blue' ? 'on' : ''}
+                onClick={() => setFirst('blue')}
+              >
+                {S.menu.me}
+              </button>
+              <button
+                role="radio"
+                aria-checked={first === 'red'}
+                className={first === 'red' ? 'on' : ''}
+                onClick={() => setFirst('red')}
+              >
+                {S.menu.ai}
+              </button>
+            </div>
+            <button className="btn primary play" onClick={() => startGame('ai')}>
+              {S.menu.play} <span aria-hidden>→</span>
+            </button>
+          </div>
+          {DEV && (
+            <button className="dev-link" onClick={() => startGame('hotseat')}>
+              {S.menu.hotseat}
+            </button>
+          )}
+        </section>
 
-      <div className="menu-buttons">
-        <button className="btn primary" onClick={() => startGame('ai')}>
-          {S.menu.play}
-        </button>
-        <button className="btn secondary" onClick={() => setScreen('training')}>
-          {S.menu.training}
-        </button>
-        <button className="btn secondary" onClick={() => setHowto(true)}>
-          {S.menu.howto}
-        </button>
-        {DEV && (
-          <button className="btn secondary" onClick={() => startGame('hotseat')}>
-            {S.menu.hotseat}
-          </button>
-        )}
-      </div>
+        <figure className="cover-star">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={level}
+              className="star-art"
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.98 }}
+              transition={{ duration: 0.35, ease: [0.2, 0.7, 0.3, 1] }}
+            >
+              {art ? <img src={art} alt={t.name} /> : <span className="star-emoji">{t.emoji}</span>}
+            </motion.div>
+          </AnimatePresence>
+          <figcaption>
+            <span className="section-label">{S.menu.opponent}</span>
+            <strong>{t.name}</strong>
+            <span className="star-blurb">{t.blurb}</span>
+          </figcaption>
+        </figure>
+      </main>
+
+      <footer className="credits">{S.menu.credits}</footer>
 
       {howto && <HowTo onClose={() => setHowto(false)} />}
     </div>

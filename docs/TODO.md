@@ -106,9 +106,18 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - 🟡 Kabul: Chrome'da (Chromium) 1366×768 ve 1920×1080 sorunsuz. **Firefox ve Safari bu ortamda denenemedi**, elle kontrol edilmeli
 - ✅ Kabul: README'de oyun linki, özellik listesi ve en az 3 ekran görüntüsü var
 
+## Aşama sonrası: menü yenileme ✅
+
+- ✅ Ana menü editoryel bir düzenle yeniden tasarlandı: dergi kapağı gibi tipografik sol sütun (büyük Fraunces başlık, italik giriş, numaralı seviye listesi), sağda seçilen rakibin büyük çizimi ve açıklaması, üstte künye şeridi
+- ✅ Sağ altta imza: "by Göksu Bulut & Zeynep Yağmur Tokmakcı"
+- ✅ Türkçe karakter sorunu: Fredoka'da Ş/Ğ'nin bazı biçimleri olmadığı için yedek fonta düşülüyordu → başlıklar Fraunces, butonlar Nunito
+- ✅ Seviye kartı çizimleri 640 px'e çıkarıldı (menüde büyük gösteriliyor)
+
 ## Plandan sapmalar / kararlar
 
 - **Branch:** Aşama 0–5 tek branch'te yapılıp `main`'e alındı; Aşama 6'dan itibaren her aşama kendi `phase-N-…` branch'inde + PR.
 - **"Kim başlasın":** Bölüm 3.1'de "Rastgele" var ama Bölüm 11 "rastgele seçenek yok" diyor → sadece Ben / AI.
+- **Yazı tipi:** Fredoka yerine Fraunces (başlıklar) + Nunito (butonlar ve metin); sebebi Türkçe harf desteği, `docs/PLAN.md` 4.7 güncellendi.
+- **Menüde logo:** Yeni editoryel menüde başlık tipografik; `logo` görseli şimdilik menüde kullanılmıyor (istenirse geri eklenir).
 - **Ses aç/kapa butonu:** Bölüm 4.9 "ses yok" dediği için menüye konmadı.
 - **Transposition table bench'te:** Bu oyunda bir transposition için bir penguenin 3 hamle yapması gerekiyor (≥ 6 ply), bu yüzden bench varsayılan derinliği 6. Derinlik 4'te TT fark yaratmaz.

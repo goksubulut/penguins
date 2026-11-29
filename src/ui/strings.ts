@@ -3,15 +3,39 @@ import type { LevelId } from '../ai/levels';
 
 export const GAME_NAME = 'Penguin Meltdown';
 
-export const LEVEL_TEXT: Record<LevelId, { name: string; emoji: string; algo: string }> = {
-  yavru: { name: 'Yavru', emoji: '🐣', algo: 'Minimax, 2 hamle derinlik' },
-  penguen: { name: 'Penguen', emoji: '🐧', algo: 'Alpha-beta, 4 hamle derinlik' },
-  imparator: { name: 'İmparator', emoji: '👑', algo: 'Alpha-beta + iterative deepening, 1,5 sn' },
+export const LEVEL_TEXT: Record<
+  LevelId,
+  { name: string; emoji: string; algo: string; blurb: string }
+> = {
+  yavru: {
+    name: 'Yavru',
+    emoji: '🐣',
+    algo: 'Minimax, 2 hamle derinlik',
+    blurb: 'Yeni yumurtadan çıktı. İki hamle ileriyi görür, bazen şaşırır.',
+  },
+  penguen: {
+    name: 'Penguen',
+    emoji: '🐧',
+    algo: 'Alpha-beta, 4 hamle derinlik',
+    blurb: 'Dört hamle ileriyi hesaplar ve işe yaramayan dalları hiç düşünmez.',
+  },
+  imparator: {
+    name: 'İmparator',
+    emoji: '👑',
+    algo: 'Alpha-beta + iterative deepening, 1,5 sn',
+    blurb: 'Süresi bitene kadar derinleşir, hesapladığını unutmaz. Kolay kolay kaybetmez.',
+  },
 };
 
 export const S = {
   menu: {
-    chooseLevel: 'Seviye seç',
+    kicker: 'SENG 465 · Adversarial Search',
+    eyebrow: 'Buz üstünde bir strateji oyunu',
+    deck: 'Eriyen buzun üstünde iki penguen. Biri sensin; diğeri her hamlede binlerce olasılığı tartıp dallarını budayan bir yapay zekâ.',
+    opponent: 'Seçilen rakip',
+    firstMove: 'İlk hamle',
+    credits: 'by Göksu Bulut & Zeynep Yağmur Tokmakcı',
+    chooseLevel: 'Rakibini seç',
     whoStarts: 'Kim başlasın?',
     me: 'Ben',
     ai: 'AI',
