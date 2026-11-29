@@ -439,7 +439,7 @@ def process(f: Path):
     if name.startswith("badge_"):
         return [save(pad_square(remove_checker(im), 128), d, name)]
     if name.startswith("card_level_"):
-        return [save(pad_square(remove_checker(im), 320), d, name)]
+        return [save(pad_square(remove_checker(im), 640), d, name)]
     if name.endswith("_frame"):
         return [save(remove_checker(im).resize((768, 768), Image.LANCZOS), d, name)]
     if name.startswith("howto_"):

@@ -189,7 +189,8 @@ Kod tüm renkleri bu listeden okur. Değerler kesindir; tasarımcı aynıların�
 
 **Yazı tipleri:** 2 tane, ikisi de ücretsiz ve **Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) destekli** olmalı.
 
-- Başlık ve butonlar: **Fredoka** (SemiBold). Yuvarlak, sevimli.
+- Başlıklar: **Fraunces** (yumuşak, karakterli serif; italik varyantı menüde kullanılır). *Güncelleme: başlangıçta Fredoka seçilmişti; Fredoka'da Ş/Ğ gibi Türkçe harflerin bazı biçimleri olmadığı için tarayıcı yedek fonta geçiyordu, bu yüzden değiştirildi.*
+- Butonlar: **Nunito** (ExtraBold).
 - Panel, sayaçlar ve açıklamalar: **Nunito** (Regular/Bold). Sayaçlarda `font-variant-numeric: tabular-nums` kullanılır, böylece rakamlar değişirken zıplamaz.
 
 ### 4.8 Arama ağacı görsel dili (Zorunlu)
