@@ -387,7 +387,7 @@ Tümü "kırmızının gözünden" puan verir. `my` = kırmızının hareket ala
 ### 7.5 Iterative deepening ve zaman limiti (slayt 22)
 
 - Derinlik 1, 2, 3… diye artan aramalar. Her tur bitince `progress` mesajı gönderilir.
-- Zaman dolunca mevcut tur yarıda kesilir ve **en son tamamlanan turun** hamlesi oynanır. Zaman kontrolü her 1.024 düğümde bir yapılır.
+- Zaman dolunca mevcut tur yarıda kesilir ve **en son tamamlanan turun** hamlesi oynanır. Zaman kontrolü her 64 düğümde bir yapılır (ilk sürümde 1.024'tü; E4 ile bir düğüm ~60 µs sürdüğü için süre 60–80 ms aşılıyordu).
 - Bir önceki turun en iyi hamlesi, sonraki turda ilk denenir (slayt 22'deki "evaluations to improve move ordering").
 - Kazanma ya da kaybetme kesinleşmişse (puan = ±WIN civarı) derinleştirme erken durur.
 

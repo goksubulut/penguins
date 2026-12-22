@@ -96,7 +96,7 @@ aramalarda görünmez; asıl katkısı iterative deepening turları arasında en
 
 ### 3.5 Iterative deepening ve zaman limiti (slayt 22)
 
-Derinlik 1, 2, 3… diye artan aramalar; zaman her 1.024 düğümde kontrol edilir. Süre dolunca yarım
+Derinlik 1, 2, 3… diye artan aramalar; zaman her 64 düğümde kontrol edilir. Süre dolunca yarım
 kalan tur atılır ve **son tamamlanan turun** hamlesi oynanır. Kazanç/kayıp kesinleşince derinleştirme
 erken durur.
 

@@ -28,9 +28,12 @@ export class SearchContext {
     this.deadline = deadline;
   }
 
-  /** Slide 22: time check every 1024 nodes. */
+  /**
+   * Slide 22: time check every 64 nodes. A node with E4 + move ordering costs ~60 µs,
+   * so checking every 1024 nodes let the search overrun its deadline by 60–80 ms.
+   */
   tick(): void {
-    if (this.deadline !== null && (++this.ticks & 1023) === 0 && now() > this.deadline) {
+    if (this.deadline !== null && (++this.ticks & 63) === 0 && now() > this.deadline) {
       throw new Timeout();
     }
   }
