@@ -113,6 +113,22 @@ Kaynak: [`docs/PLAN.md`](PLAN.md). Her aşamanın kabul kriterleri plandaki Böl
 - ✅ Türkçe karakter sorunu: Fredoka'da Ş/Ğ'nin bazı biçimleri olmadığı için yedek fonta düşülüyordu → başlıklar Fraunces, butonlar Nunito
 - ✅ Seviye kartı çizimleri 640 px'e çıkarıldı (menüde büyük gösteriliyor)
 
+## Aşama 11 — Genişleme: MCTS, Erime modu, tahta boyutu, AI vs AI ✅
+
+Amaç: ilk sürümde kapsam dışı bırakılan iki ders konusunu (MCTS, slayt 28–31; şanslı oyunlar, slayt 32–33) oyuna eklemek.
+
+- ✅ Motor: Erime modu (`engine/melt.ts`): simetrik çatlak karolar, her tur sonunda şans olayı (`meltPending`), `meltOutcomes` / `applyMelt`, batan penguen kaybeder (`sunk`, `loserOf`)
+- ✅ `ai/expectiminimax.ts`: CHANCE düğümlü expectiminimax, MAX/MIN arasında alpha-beta, iterative deepening; trace'te `CHANCE` düğümleri
+- ✅ `ai/mcts.ts`: UCT (UCB1, C = √2), expansion, playout (rastgele / "greedy" heavy playout), back-propagation; Erime modunda open-loop
+- ✅ Yeni seviye 🦭 **Fok** (MCTS, 1,5 sn); Erime modunda diğer seviyeler expectiminimax'a geçiyor
+- ✅ Menü: Mod (Klasik / Erime), Tahta (6×6–9×9), "AI vs AI" arenası (iki seviye seç, izle, skor)
+- ✅ Tahta: çatlak karo görseli, erime animasyonu, üst barda "💧 N çatlak" / "E4 eridi!"
+- ✅ Zihin Paneli: şans düğümü sayacı, ağaçta daire şeklinde şans düğümleri ve "E4 erir · %14" dalları; MCTS için simülasyon sayısı, en çok denenen hamleler (N, U/N) ve tahtada MCTS ısı haritası
+- ✅ Testler (`tests/melt.test.ts`): kurallar; budamalı expectiminimax = literal EXPECTIMINIMAX (15 pozisyon × 3 derinlik); şanssız pozisyonda = alpha-beta; MCTS tek hamlede kazanmayı buluyor
+- ✅ `npm run arena`: AI vs AI başsız karşılaştırma → `docs/arena.csv`, sonuçlar raporda (4.4)
+- ✅ README, rapor (3.7, 3.8, 4.4), ekran görüntüleri (`melt.webp`, `mcts.webp`, yeni `menu.webp`)
+- Not: Erime modunda "Minimax ile karşılaştır", hayalet penguenler ve TT sayacı gizli (şans düğümlü ağaçta anlamlı değiller)
+
 ## Plandan sapmalar / kararlar
 
 - **Branch:** Aşama 0–5 tek branch'te yapılıp `main`'e alındı; Aşama 6'dan itibaren her aşama kendi `phase-N-…` branch'inde + PR.

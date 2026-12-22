@@ -675,6 +675,8 @@ Raporun "Uygulanan algoritmalar" bölümü bu tablodan çıkar; sunumda da tek s
 
 **Bilerek kapsam dışı bırakılanlar (raporda kısaca belirtilebilir):** Quiescence search ve horizon effect (slayt 23–25; bu oyunda "taş alma" gibi değerlendirmeyi aniden değiştiren hamle yok), forward pruning ve ProbCut (26–27), MCTS (28–31), chance node'lu stochastic oyunlar (32–33; oyunda şans yok). Gelecek çalışma olarak: "İmparator'a alternatif bir MCTS seviyesi eklenip alpha-beta ile karşılaştırılabilir."
 
+> **Güncelleme (Aşama 11):** MCTS (🦭 Fok seviyesi) ve şanslı oyun (Erime modu + expectiminimax) eklendi; ayrıntılar `docs/TODO.md` Aşama 11 ve `docs/RAPOR.md` 3.7–3.8.
+
 ## 13. Oyun içi espri metinleri
 
 Oyuna küçük İngilizce kelime oyunları serpiştirilir. Arayüz Türkçe kalır; bu dört ifade oyunun adı gibi İngilizce bırakılır. Hepsi `ui/strings.ts` içinde tutulur ve kodla çizilen küçük bir konuşma balonu (`SpeechBubble` bileşeni: beyaz, yuvarlak köşeli, penguenin üstünde, \~1,5 sn görünüp kaybolur) ya da ipucu kutusu (tooltip) ile gösterilir.

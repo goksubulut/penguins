@@ -1,6 +1,7 @@
 import { createBroken, idx } from './board';
 import { combine, computeHash, zobrist } from './hash';
 import { actions, countMoves } from './moves';
+import { afterMoveMelt } from './melt';
 import type { GameState, Move, Player } from './types';
 import { other } from './types';
 
@@ -75,25 +76,44 @@ export function result(s: GameState, a: Move): GameState {
   const h2 = (s.h2 ^ z.broken[1][fromI] ^ tbl[1][fromI] ^ tbl[1][toI] ^ z.side[1]) >>> 0;
   const pos =
     p === 'blue' ? { blue: { ...a.to }, red: s.pos.red } : { blue: s.pos.blue, red: { ...a.to } };
-  return { size: n, broken, pos, toMove: other(p), ply: s.ply + 1, h1, h2, hash: combine(h1, h2) };
+  const next: GameState = {
+    size: n,
+    broken,
+    pos,
+    toMove: other(p),
+    ply: s.ply + 1,
+    h1,
+    h2,
+    hash: combine(h1, h2),
+  };
+  return s.cracked ? afterMoveMelt(s.cracked, next, fromI) : next;
 }
 
-/** Slide 4: IS-TERMINAL(s) — the player to move has no legal move. */
-export const isTerminal = (s: GameState): boolean => countMoves(s, s.toMove) === 0;
+/**
+ * Slide 4: IS-TERMINAL(s) — the player to move has no legal move.
+ * Melt mode: a penguin that sank also ends the game; a pending chance event never does
+ * (the melt has to happen first).
+ */
+export const isTerminal = (s: GameState): boolean =>
+  !!s.sunk || (!s.meltPending && countMoves(s, s.toMove) === 0);
+
+/** The player who lost a terminal state. */
+export const loserOf = (s: GameState): Player => s.sunk ?? s.toMove;
 
 /**
- * Slide 4: UTILITY(s, p). At a terminal state the player to move loses.
+ * Slide 4: UTILITY(s, p). At a terminal state the player to move loses
+ * (in melt mode: the penguin that sank).
  * Score is WIN − ply so that faster wins (and slower losses) are preferred.
  */
 export function utility(s: GameState, p: Player): number {
   const v = WIN - s.ply;
-  return s.toMove === p ? -v : v;
+  return loserOf(s) === p ? -v : v;
 }
 
 /** Number of legal target tiles for p, whoever is to move (helper for evaluation). */
 export const mobility = (s: GameState, p: Player): number => countMoves(s, p);
 
 /** Winner of a terminal state. */
-export const winner = (s: GameState): Player => other(s.toMove);
+export const winner = (s: GameState): Player => other(loserOf(s));
 
 export { actions };

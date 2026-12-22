@@ -2,18 +2,20 @@
 // the selected opponent as the "cover star" on the right.
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
-import { LEVEL_ORDER } from '../../ai/levels';
-import { useGame } from '../../state/gameStore';
+import { LEVEL_ORDER, type LevelId } from '../../ai/levels';
+import { BOARD_SIZES, useGame, type GameMode } from '../../state/gameStore';
 import { assetUrl } from '../assets/manifest';
 import { Modal } from '../components/Modal';
 import { SceneBackground } from '../components/SceneBackground';
-import { GAME_NAME, LEVEL_TEXT, S } from '../strings';
+import { GAME_NAME, LEVEL_MELT_ALGO, LEVEL_TEXT, S } from '../strings';
 
 const DEV = import.meta.env.DEV || new URLSearchParams(location.search).has('dev');
 
 export function MenuScreen() {
-  const { level, setLevel, first, setFirst, startGame, setScreen } = useGame();
+  const { level, setLevel, first, setFirst, startGame, setScreen, prefs, setPref } = useGame();
   const [howto, setHowto] = useState(false);
+  const [arena, setArena] = useState(false);
+  const melt = prefs.mode === 'melt';
   const [title1, ...rest] = GAME_NAME.split(' ');
   const art = assetUrl(`card_level_${level}`);
   const t = LEVEL_TEXT[level];
@@ -29,6 +31,7 @@ export function MenuScreen() {
         </span>
         <nav className="masthead-links">
           <button onClick={() => setHowto(true)}>{S.menu.howto}</button>
+          <button onClick={() => setArena(true)}>{S.menu.arena} →</button>
           <button onClick={() => setScreen('training')}>{S.menu.training} →</button>
         </nav>
       </header>
@@ -54,10 +57,45 @@ export function MenuScreen() {
               >
                 <span className="level-no">0{i + 1}</span>
                 <span className="level-name">{LEVEL_TEXT[id].name}</span>
-                <span className="level-algo">{LEVEL_TEXT[id].algo}</span>
+                <span className="level-algo">
+                  {melt ? LEVEL_MELT_ALGO[id] : LEVEL_TEXT[id].algo}
+                </span>
               </button>
             ))}
           </div>
+
+          <div className="game-options">
+            <div className="pill-group" role="radiogroup" aria-label={S.menu.mode}>
+              <span className="section-label">{S.menu.mode}</span>
+              {(['classic', 'melt'] as GameMode[]).map((m) => (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={prefs.mode === m}
+                  title={S.menu.modeHint[m]}
+                  className={prefs.mode === m ? 'on' : ''}
+                  onClick={() => setPref('mode', m)}
+                >
+                  {S.menu.modes[m]}
+                </button>
+              ))}
+            </div>
+            <div className="pill-group" role="radiogroup" aria-label={S.menu.size}>
+              <span className="section-label">{S.menu.size}</span>
+              {BOARD_SIZES.map((n) => (
+                <button
+                  key={n}
+                  role="radio"
+                  aria-checked={prefs.size === n}
+                  className={prefs.size === n ? 'on' : ''}
+                  onClick={() => setPref('size', n)}
+                >
+                  {n}×{n}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mode-hint">{S.menu.modeHint[prefs.mode]}</p>
 
           <div className="cover-actions">
             <div className="first-move" role="radiogroup" aria-label={S.menu.firstMove}>
@@ -114,6 +152,16 @@ export function MenuScreen() {
       <footer className="credits">{S.menu.credits}</footer>
 
       {howto && <HowTo onClose={() => setHowto(false)} />}
+      {arena && (
+        <ArenaSetup
+          blue={prefs.blueLevel}
+          red={level}
+          onBlue={(l) => setPref('blueLevel', l)}
+          onRed={setLevel}
+          onStart={() => startGame('arena')}
+          onClose={() => setArena(false)}
+        />
+      )}
     </div>
   );
 }
@@ -137,9 +185,51 @@ export function HowTo({ onClose }: { onClose: () => void }) {
           );
         })}
       </ol>
+      <p className="howto-melt">{S.howto.melt}</p>
       <button className="btn primary" onClick={onClose}>
         {S.howto.close}
       </button>
+    </Modal>
+  );
+}
+
+/** AI vs AI: pick a level for each colour. Mode and board size come from the menu. */
+function ArenaSetup(props: {
+  blue: LevelId;
+  red: LevelId;
+  onBlue: (l: LevelId) => void;
+  onRed: (l: LevelId) => void;
+  onStart: () => void;
+  onClose: () => void;
+}) {
+  const { prefs } = useGame();
+  const side = (label: string, cls: string, value: LevelId, onPick: (l: LevelId) => void) => (
+    <div className={`arena-side ${cls}`}>
+      <span className="section-label">{label}</span>
+      {LEVEL_ORDER.map((id) => (
+        <button key={id} className={value === id ? 'on' : ''} onClick={() => onPick(id)}>
+          {LEVEL_TEXT[id].emoji} {LEVEL_TEXT[id].name}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <Modal onClose={props.onClose}>
+      <h2>{S.menu.arena}</h2>
+      <p className="muted">{S.menu.arenaHint}</p>
+      <div className="arena-sides">
+        {side(S.menu.arenaBlue, 'blue', props.blue, props.onBlue)}
+        <span className="arena-vs">vs</span>
+        {side(S.menu.arenaRed, 'red', props.red, props.onRed)}
+      </div>
+      <p className="muted">
+        {S.menu.modes[prefs.mode]} · {prefs.size}×{prefs.size}
+      </p>
+      <div className="modal-buttons">
+        <button className="btn primary" onClick={props.onStart}>
+          {S.menu.watch} →
+        </button>
+      </div>
     </Modal>
   );
 }

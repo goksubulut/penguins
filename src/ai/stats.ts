@@ -7,9 +7,13 @@ export interface SearchStats {
   prunedChildren: number;
   /** Transposition table hits that answered a node without searching it. */
   ttHits: number;
-  /** Deepest fully completed search depth. */
+  /** Deepest fully completed search depth (MCTS: deepest tree node). */
   depth: number;
   timeMs: number;
+  /** Expectiminimax: chance nodes averaged (slides 32–33). */
+  chanceNodes: number;
+  /** MCTS: simulations played (slides 28–31). */
+  playouts: number;
 }
 
 export const emptyStats = (): SearchStats => ({
@@ -19,6 +23,8 @@ export const emptyStats = (): SearchStats => ({
   ttHits: 0,
   depth: 0,
   timeMs: 0,
+  chanceNodes: 0,
+  playouts: 0,
 });
 
 /** Thrown inside the search when the time limit is hit (slide 22). */

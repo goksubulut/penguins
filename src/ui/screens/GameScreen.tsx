@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LEVELS } from '../../ai/levels';
-import { isTerminal, type Player } from '../../engine';
+import { coordName, idx, isTerminal, loserOf, type Player } from '../../engine';
 import { current, slideMs, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
 import { SceneBackground } from '../components/SceneBackground';
@@ -16,6 +16,8 @@ import type { Pose } from '../components/Penguin';
 import { assetUrl } from '../assets/manifest';
 import { LEVEL_TEXT, S } from '../strings';
 
+const tileName = (i: number, n: number) => coordName({ r: Math.floor(i / n), c: i % n });
+
 type EndPhase = 'none' | 'panic' | 'fall' | 'modal';
 const PANIC_MS = 1400;
 const FALL_MS = 900;
@@ -26,14 +28,32 @@ export function GameScreen() {
   const lastMove = g.moves.at(-1) ?? null;
   const terminal = isTerminal(s);
   const hotseat = g.opponent === 'hotseat';
+  const arena = g.opponent === 'arena';
   const level = LEVELS[g.level];
+  const melt = !!s.cracked;
+  const pending = !!s.meltPending && !terminal;
+
+  // --- Melt mode: the chance event after every round ------------------------
+  const { resolveMelt } = g;
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(resolveMelt, (lastMove ? slideMs(lastMove) : 0) + 450);
+    return () => clearTimeout(t);
+  }, [pending, resolveMelt, lastMove]);
+  const lastMelt = g.melts.at(-1) ?? null;
+  const freshMelt = lastMelt && lastMelt.ply === s.ply ? lastMelt : null;
+  const cracksLeft = s.cracked
+    ? s.cracked.reduce((a, c, i) => a + (c && !s.broken[i] ? 1 : 0), 0)
+    : 0;
 
   // --- AI turn -----------------------------------------------------------
   const { runAI, thinking } = g;
   useEffect(() => {
-    if (hotseat || terminal || s.toMove !== 'red' || thinking) return;
-    runAI(lastMove ? slideMs(lastMove) : 0);
-  }, [s, hotseat, terminal, thinking, runAI, lastMove]);
+    if (hotseat || terminal || pending || thinking) return;
+    if (!arena && s.toMove !== 'red') return;
+    // After a melt the board needs a moment before the AI starts.
+    runAI(freshMelt ? 900 : lastMove ? slideMs(lastMove) : 0);
+  }, [s, hotseat, arena, terminal, pending, thinking, runAI, lastMove, freshMelt]);
 
   // --- End sequence: panic → fall into the water → modal ------------------
   const [end, setEnd] = useState<{ ply: number; game: number; phase: EndPhase }>({
@@ -54,7 +74,13 @@ export function GameScreen() {
   }, [terminal, s.ply, g.gameId, lastMove]);
   const phase: EndPhase =
     terminal && end.ply === s.ply && end.game === g.gameId ? end.phase : 'none';
-  const loser: Player | null = terminal ? s.toMove : null;
+  const loser: Player | null = terminal ? loserOf(s) : null;
+
+  // Arena: count each finished game once.
+  const { recordArenaResult } = g;
+  useEffect(() => {
+    if (arena && terminal) recordArenaResult(loserOf(s) === 'blue' ? 'red' : 'blue', g.gameId);
+  }, [arena, terminal, s, g.gameId, recordArenaResult]);
 
   // --- "Cold Feet": AI score drops by ≥ 8 in one move (max twice per game) ---
   const [bubble, setBubble] = useState<{ player: Player; text: string } | null>(null);
@@ -87,6 +113,7 @@ export function GameScreen() {
       if (p === loser) return 'panic';
       return phase === 'modal' || phase === 'fall' ? 'win' : 'idle';
     }
+    if (arena) return thinking && s.toMove === p ? 'think' : 'idle';
     if (p === 'red' && !hotseat) {
       if (thinking) return 'think';
       if ((g.aiMoves.at(-1)?.value ?? 0) >= 10) return 'smug';
@@ -95,23 +122,26 @@ export function GameScreen() {
     return s.toMove === p && !terminal ? 'ready' : 'idle';
   };
 
-  const interactive: Player | null = terminal
-    ? null
-    : hotseat
-      ? s.toMove
-      : s.toMove === 'blue'
-        ? 'blue'
-        : null;
+  const interactive: Player | null =
+    terminal || pending || arena ? null : hotseat ? s.toMove : s.toMove === 'blue' ? 'blue' : null;
 
   const turnText = terminal
     ? ''
-    : hotseat
-      ? s.toMove === 'blue'
-        ? S.game.blueTurn
-        : S.game.redTurn
-      : s.toMove === 'blue'
-        ? S.game.yourTurn
-        : S.game.aiThinking;
+    : pending
+      ? S.game.melting
+      : arena
+        ? S.game.arenaTurn(
+            LEVEL_TEXT[s.toMove === 'red' ? g.level : g.prefs.blueLevel].emoji +
+              ' ' +
+              LEVEL_TEXT[s.toMove === 'red' ? g.level : g.prefs.blueLevel].name,
+          )
+        : hotseat
+          ? s.toMove === 'blue'
+            ? S.game.blueTurn
+            : S.game.redTurn
+          : s.toMove === 'blue'
+            ? S.game.yourTurn
+            : S.game.aiThinking;
   const badge = assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
 
   const totals = g.aiMoves.reduce(
@@ -122,6 +152,20 @@ export function GameScreen() {
     }),
     { nodes: 0, pruned: 0, depth: 0 },
   );
+
+  // MCTS heat map: share of all playouts that went to each destination tile.
+  const treeSearch = !!g.lastSearch && g.lastSearch.algorithm !== 'mcts';
+  // The minimax comparison only makes sense for the deterministic alpha-beta family.
+  const canCompare = treeSearch && g.lastSearch!.algorithm !== 'expectiminimax';
+  const [showHeat, setShowHeat] = useState(false);
+  const mctsRoot = g.lastSearch?.mcts;
+  let heatMap: Map<number, number> | null = null;
+  if (showHeat && mctsRoot && !thinking) {
+    const total = mctsRoot.children.reduce((a, c) => a + c.visits, 0) || 1;
+    heatMap = new Map(
+      mctsRoot.children.map((c) => [idx(c.move.to.r, c.move.to.c, s.size), c.visits / total]),
+    );
+  }
 
   // Hovering a tree node previews it on the position the AI was thinking about.
   const [preview, setPreview] = useState<Move[] | null>(null);
@@ -143,13 +187,32 @@ export function GameScreen() {
         <div className="move-count">
           {S.game.move}: <b>{s.ply}</b>
         </div>
-        {!hotseat && (
+        {!hotseat && !arena && (
           <div className="level-badge">
             {LEVEL_TEXT[g.level].emoji} {LEVEL_TEXT[g.level].name}
           </div>
         )}
+        {arena && (
+          <div className="level-badge arena-badge">
+            <span className="team-blue-text">
+              {LEVEL_TEXT[g.prefs.blueLevel].emoji} {LEVEL_TEXT[g.prefs.blueLevel].name}{' '}
+              <b>{g.arenaScore.blue}</b>
+            </span>
+            {' – '}
+            <span className="team-red-text">
+              <b>{g.arenaScore.red}</b> {LEVEL_TEXT[g.level].name} {LEVEL_TEXT[g.level].emoji}
+            </span>
+          </div>
+        )}
+        {melt && (
+          <div className="melt-badge" title={S.howto.melt}>
+            {freshMelt
+              ? S.game.melted(tileName(freshMelt.tile, s.size))
+              : S.game.cracksLeft(cracksLeft)}
+          </div>
+        )}
         <div className="spacer" />
-        {level.undo && !hotseat && (
+        {level.undo && g.opponent === 'ai' && (
           <IconButton
             icon="icon_undo"
             label={S.game.undo}
@@ -209,6 +272,9 @@ export function GameScreen() {
             sinking={phase === 'fall' || phase === 'modal' ? loser : null}
             bubble={shownBubble}
             showTerritory={g.prefs.territory}
+            meltTile={freshMelt?.tile ?? null}
+            meltKey={g.melts.length}
+            heat={heatMap ?? undefined}
             overlay={
               ghost ? (
                 <GhostReplay root={ghost.root} timeline={ghost.timeline} frame={ghostFrame} />
@@ -237,10 +303,10 @@ export function GameScreen() {
             value={g.lastSearch?.value ?? null}
             thinking={thinking}
             liveDepth={g.progress?.depth ?? null}
-            showTT={level.tt}
+            showTT={level.tt && canCompare}
             history={g.aiMoves}
             compare={
-              g.lastSearchState && g.lastSearch
+              g.lastSearchState && g.lastSearch && canCompare
                 ? {
                     state: g.lastSearchState,
                     // Minimax is exponential: compare at most 4 moves deep.
@@ -252,8 +318,13 @@ export function GameScreen() {
                   }
                 : null
             }
+            algorithm={g.lastSearch?.algorithm ?? null}
+            mcts={g.lastSearch?.mcts ?? null}
+            size={s.size}
+            heat={showHeat}
+            onHeat={setShowHeat}
             tree={
-              g.lastSearch
+              g.lastSearch && treeSearch
                 ? { key: g.aiMoves.length, trace: g.lastSearch.trace, played: g.lastSearch.move }
                 : null
             }
@@ -265,7 +336,16 @@ export function GameScreen() {
       {phase === 'modal' && loser && (
         <EndModal
           loser={loser}
-          hotseat={hotseat}
+          hotseat={hotseat || arena}
+          winnerName={
+            arena
+              ? LEVEL_TEXT[loser === 'blue' ? g.level : g.prefs.blueLevel].emoji +
+                ' ' +
+                LEVEL_TEXT[loser === 'blue' ? g.level : g.prefs.blueLevel].name
+              : null
+          }
+          sank={!!s.sunk}
+          arena={arena}
           moves={s.ply}
           totals={totals}
           onAgain={() => g.startGame()}
@@ -279,6 +359,9 @@ export function GameScreen() {
 function EndModal(props: {
   loser: Player;
   hotseat: boolean;
+  winnerName: string | null;
+  sank: boolean;
+  arena: boolean;
   moves: number;
   totals: { nodes: number; pruned: number; depth: number };
   onAgain: () => void;
@@ -287,13 +370,15 @@ function EndModal(props: {
   const { loser, hotseat, moves, totals } = props;
   const w: Player = loser === 'blue' ? 'red' : 'blue';
   const playerWon = loser === 'red';
-  const title = hotseat
-    ? w === 'blue'
-      ? S.end.blueWins
-      : S.end.redWins
-    : playerWon
-      ? S.end.win
-      : S.end.lose;
+  const title = props.winnerName
+    ? S.end.arenaWins(props.winnerName)
+    : hotseat
+      ? w === 'blue'
+        ? S.end.blueWins
+        : S.end.redWins
+      : playerWon
+        ? S.end.win
+        : S.end.lose;
   const art = assetUrl(playerWon || hotseat ? 'title_win' : 'title_lose');
   const fmt = (n: number) => n.toLocaleString('tr-TR');
   return (
@@ -311,7 +396,8 @@ function EndModal(props: {
           <h2 className="end-title">{title}</h2>
         </>
       )}
-      {!hotseat && !playerWon && <p className="end-sub">{S.puns.slip}</p>}
+      {props.sank && <p className="end-sub">{S.end.sank}</p>}
+      {!hotseat && !playerWon && !props.sank && <p className="end-sub">{S.puns.slip}</p>}
       <dl className="end-stats">
         <dt>{S.end.totalMoves}</dt>
         <dd>{moves}</dd>
@@ -328,7 +414,7 @@ function EndModal(props: {
       </dl>
       <div className="modal-buttons">
         <button className="btn primary" onClick={props.onAgain}>
-          {S.end.again}
+          {props.arena ? S.end.nextGame : S.end.again}
         </button>
         <button className="btn secondary" onClick={props.onMenu}>
           {S.end.changeLevel}

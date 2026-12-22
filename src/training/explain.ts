@@ -1,5 +1,5 @@
 // Section 8.5: one Turkish sentence for every trace event.
-import type { TraceEvent } from '../ai/trace';
+import type { NodeKind, TraceEvent } from '../ai/trace';
 import { coordName, WIN, type Move } from '../engine';
 
 export const fmtV = (v: number | null): string => {
@@ -17,7 +17,7 @@ const moveName = (m: Move | null) =>
 export function explain(
   e: TraceEvent,
   info: {
-    kindOf: (id: number) => 'MAX' | 'MIN';
+    kindOf: (id: number) => NodeKind;
     moveOf: (id: number) => Move | null;
     isRoot: (id: number) => boolean;
   },

@@ -1,7 +1,9 @@
 # Penguin Meltdown
 
 İki penguenin eriyen bir buz tabakası üzerinde birbirini hapsetmeye çalıştığı, sıra tabanlı
-bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 465, Adversarial Search).
+bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 465, Adversarial Search);
+yanında **Monte Carlo tree search** ile oynayan bir rakip ve şanslı **Erime modu** için
+**expectiminimax** var.
 
 ### ▶ Oyna: **https://goksubulut.github.io/penguins/**
 
@@ -14,7 +16,11 @@ bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 4
 
 ## Özellikler
 
-- **Üç seviye:** 🐣 Yavru (minimax), 🐧 Penguen (alpha-beta), 👑 İmparator (alpha-beta + iterative deepening + move ordering + transposition table + ağırlıklı doğrusal eval)
+- **Dört seviye:** 🐣 Yavru (minimax), 🐧 Penguen (alpha-beta), 🦭 Fok (MCTS / UCT), 👑 İmparator (alpha-beta + iterative deepening + move ordering + transposition table + ağırlıklı doğrusal eval)
+- **Erime modu 🎲 (şanslı oyun):** çatlak karolardan biri her tur sonunda rastgele erir, üstündeki penguen batar. AI **expectiminimax** ile oynar; arama ağacında şans düğümleri daire olarak, her erime ihtimaliyle birlikte görünür
+- **Fok (MCTS):** değerlendirme fonksiyonu yok; 1,5 saniyede ~20.000 oyunu sonuna kadar oynar. Zihin Paneli en çok denenen hamleleri (N) ve kazanma oranlarını (U/N) gösterir, tahtada **MCTS ısı haritası** açılabilir
+- **AI vs AI arenası:** iki seviyeyi (örn. MCTS'e karşı alpha-beta) birbirine karşı oynatıp skoru izle
+- **Tahta boyutu:** 6×6, 7×7, 8×8, 9×9
 - **AI Zihin Paneli:** AI'ın kaç durum düşündüğü, kaç dalı budadığı, kaç hamle ileriyi gördüğü, puanı ve "Kim önde?" çizgisi; **"Minimax ile karşılaştır"** butonu aynı pozisyonu minimax ile de çözüp farkı gösterir
 - **Arama ağacı:** kök ve ilk iki seviye, α/β değerleri, budanan dallar (✂️) ve seçilen yol (yeşil); bir düğümün üzerine gelince o hamle tahtada önizlenir
 - **Hayalet Penguenler:** AI hamlesini oynamadan önce aramada gerçekten baktığı dizileri yarı saydam penguenlerle oynatır; budanan dala giren hayalet kırmızı yanıp söner
@@ -30,13 +36,16 @@ bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 4
 | Eğitim Modu: slayt 11'deki budama                    | Aynı hamle, çok daha az düğümle                             |
 | ![Ağaç önizleme](docs/screenshots/tree-preview.webp) | ![Bölge haritası](docs/screenshots/territory.webp)          |
 | Ağaçtaki bir hamlenin tahtada önizlemesi             | Bölge haritası (BFS)                                        |
+| ![Erime modu](docs/screenshots/melt.webp)            | ![MCTS](docs/screenshots/mcts.webp)                         |
+| Erime modu: expectiminimax ağacında şans düğümleri   | Fok (MCTS): en çok denenen hamleler ve ısı haritası         |
 
 ## Kurallar (kısaca)
 
-- 7×7 buz tahtası. Mavi (sen) sol üstte, kırmızı (AI) sağ altta başlar.
+- 7×7 buz tahtası (menüden 6×6–9×9). Mavi (sen) sol üstte, kırmızı (AI) sağ altta başlar.
 - Sırası gelen penguen 8 yönden birinde, satrançtaki vezir gibi düz kayar (kırık karo, diğer penguen ya da kenar durdurur).
 - Kalkılan karo kırılır.
 - Sırası geldiğinde hiç hamlesi olmayan penguen suya düşer ve kaybeder.
+- **Erime modu:** 💧 işaretli çatlak karolardan biri her tur sonunda (iki hamlede bir) eşit ihtimalle erir. Eriyen karonun üstündeki penguen batar ve kaybeder. Çatlaklar simetrik dağıtılır.
 
 ## Seviyeler
 
@@ -44,7 +53,11 @@ bir tarayıcı oyunu. AI rakibin ana algoritması **alpha-beta pruning** (SENG 4
 | ------------ | -------------------------------------------------------------------------------------------------------- |
 | 🐣 Yavru     | Minimax, derinlik 2 (Geri Al açık)                                                                       |
 | 🐧 Penguen   | Alpha-beta, derinlik 4                                                                                   |
+| 🦭 Fok       | Monte Carlo tree search, UCT (1,5 sn), değerlendirme fonksiyonu yok                                      |
 | 👑 İmparator | Alpha-beta + iterative deepening (1,5 sn) + move ordering + transposition table, ağırlıklı doğrusal eval |
+
+Erime modunda Yavru, Penguen ve İmparator aynı ayarlarla **expectiminimax** oynar (şans düğümlerinin
+arasında alpha-beta budaması sürer); Fok erimeyi her simülasyonda zarla örnekler.
 
 ## Geliştirme
 
@@ -70,6 +83,10 @@ npm run bench      # minimax / alpha-beta / +ordering / +TT karşılaştırması
 
 ```bash
 npm run selfplay   # İmparator vs Penguen, 20 oyun
+```
+
+```bash
+npm run arena -- 10 fok imparator --melt --size 7   # AI vs AI, sonuçlar istenirse --csv docs/arena.csv
 ```
 
 ```bash

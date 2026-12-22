@@ -1,7 +1,7 @@
 import { mobility, type GameState, type Move } from '../engine';
 import type { Evaluator } from './evaluate';
 import { Timeout, type SearchStats } from './stats';
-import type { NodeKind, Trace } from './trace';
+import type { Trace } from './trace';
 
 /** Shared bookkeeping for one depth-limited search (minimax or alpha-beta). */
 export class SearchContext {
@@ -63,7 +63,7 @@ export class SearchContext {
   }
 }
 
-export const kindOf = (s: GameState): NodeKind => (s.toMove === 'red' ? 'MAX' : 'MIN');
+export const kindOf = (s: GameState): 'MAX' | 'MIN' => (s.toMove === 'red' ? 'MAX' : 'MIN');
 
 export const now = (): number =>
   typeof performance !== 'undefined' ? performance.now() : Date.now();

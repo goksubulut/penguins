@@ -838,7 +838,7 @@ button {
 .cover-text {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: clamp(8px, 1.6vh, 18px);
 }
 .eyebrow {
   margin: 0;
@@ -848,7 +848,7 @@ button {
   margin: 0;
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(64px, 8.4vw, 132px);
+  font-size: clamp(56px, min(7.6vw, 14vh), 132px);
   line-height: 0.86;
   letter-spacing: -0.035em;
   color: var(--team-blue);
@@ -888,7 +888,7 @@ button {
   grid-template-columns: 44px 150px 1fr;
   align-items: baseline;
   gap: 8px;
-  padding: 11px 6px 11px 0;
+  padding: clamp(5px, 1vh, 11px) 6px clamp(5px, 1vh, 11px) 0;
   background: none;
   border: none;
   border-top: 1px solid rgba(27, 30, 60, 0.16);
@@ -929,7 +929,7 @@ button {
 }
 .level-row .level-name {
   font-family: var(--font-heading);
-  font-size: 28px;
+  font-size: clamp(22px, 3.3vh, 28px);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -948,14 +948,33 @@ button {
   gap: 20px;
   margin-top: 6px;
 }
-.first-move {
+.game-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin-top: 2px;
+}
+.mode-hint {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--text-500);
+}
+@media (max-height: 860px) {
+  .menu-screen .deck {
+    display: none;
+  }
+}
+.first-move,
+.pill-group {
   display: flex;
   align-items: center;
   gap: 4px;
 }
-.first-move .section-label {
+.first-move .section-label,
+.pill-group .section-label {
   margin-right: 10px;
 }
+.pill-group button,
 .first-move button {
   background: none;
   border: 2px solid transparent;
@@ -965,9 +984,113 @@ button {
   cursor: pointer;
   color: var(--text-500);
 }
+.pill-group button,
+.first-move button {
+  white-space: nowrap;
+}
+.pill-group button {
+  padding: 5px 11px;
+  font-size: 14px;
+}
+.pill-group button.on,
 .first-move button.on {
   border-color: var(--team-blue);
   color: var(--team-blue);
+}
+.howto-melt {
+  margin: 4px 0 14px;
+  max-width: 36em;
+  font-size: 15px;
+}
+.arena-sides {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 14px 0;
+}
+.arena-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.arena-side button {
+  background: none;
+  border: 2px solid var(--ice-300);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-900);
+}
+.arena-side.blue button.on {
+  border-color: var(--team-blue);
+  background: var(--team-blue-light);
+}
+.arena-side.red button.on {
+  border-color: var(--team-red);
+  background: var(--team-red-light);
+}
+.arena-vs {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: 28px;
+  color: var(--text-500);
+}
+.team-blue-text b {
+  color: var(--team-blue);
+}
+.team-red-text b {
+  color: var(--team-red);
+}
+.melt-badge {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--ice-100);
+  font-variant-numeric: tabular-nums;
+}
+.mcts-view h3 {
+  margin: 10px 0 6px;
+}
+.mcts-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mcts-rows li {
+  display: grid;
+  grid-template-columns: 64px 1fr 52px 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: default;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.mcts-rows li:hover {
+  background: rgba(31, 168, 255, 0.15);
+}
+.mcts-rows li.best .mcts-move {
+  font-weight: 800;
+  color: var(--best-path);
+}
+.mcts-rows .bar-track,
+.mcts-rows .bar {
+  display: block;
+}
+.mcts-n,
+.mcts-w {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mcts-heat {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  cursor: pointer;
 }
 .btn.play {
   height: 60px;

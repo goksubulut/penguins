@@ -3,12 +3,16 @@ import { mulberry32, type GameState, type Move } from '../engine';
 import { alphaBeta } from './alphabeta';
 import { now, type RootResult } from './context';
 import { evaluate } from './evaluate';
+import { expectiDeepening } from './expectiminimax';
+import { mcts, type MctsChild } from './mcts';
 import { iterativeDeepening } from './iterative';
-import type { LevelConfig } from './levels';
+import { MELT_TIME_CAP_MS, type LevelConfig } from './levels';
 import { minimax } from './minimax';
 import { emptyStats, type SearchStats } from './stats';
 import { Trace, type TraceEvent, type TraceMode } from './trace';
 import { TranspositionTable } from './transposition';
+
+export type AlgorithmUsed = 'minimax' | 'alphabeta' | 'iterative' | 'expectiminimax' | 'mcts';
 
 export interface SearchResult {
   move: Move | null;
@@ -17,7 +21,13 @@ export interface SearchResult {
   stats: SearchStats;
   trace: TraceEvent[];
   traceOverflow: boolean;
+  algorithm: AlgorithmUsed;
+  /** MCTS only: playouts and win rate of every root move. */
+  mcts?: { winRate: number; children: MctsChild[] };
 }
+
+/** MCTS win rate (0..1) shown on the same scale as the evaluation scores. */
+export const winRateToValue = (w: number): number => Math.round((w - 0.5) * 400) / 10;
 
 export interface SearchRequest {
   state: GameState;
@@ -41,8 +51,44 @@ export function search(req: SearchRequest): SearchResult {
   const evaluator = evaluate(level.eval);
   let res: RootResult;
   let trace = new Trace(req.traceMode);
+  let algorithm: AlgorithmUsed = level.algorithm;
 
-  if (level.algorithm === 'iterative') {
+  if (level.algorithm === 'mcts') {
+    // Slides 28–31.
+    const r = mcts(state, {
+      timeMs: level.timeMs,
+      seed: req.seed,
+      stats,
+      onProgress: (st, best) => req.onProgress?.(st.depth, st, best),
+    });
+    stats.timeMs = now() - t0;
+    return {
+      move: r.move,
+      value: winRateToValue(r.winRate),
+      pv: r.move ? [r.move] : [],
+      stats,
+      trace: [],
+      traceOverflow: false,
+      algorithm,
+      mcts: { winRate: r.winRate, children: r.children },
+    };
+  }
+
+  if (state.cracked) {
+    // Melt mode (slides 32–33): the game has chance nodes → expectiminimax.
+    algorithm = 'expectiminimax';
+    const it = expectiDeepening(state, {
+      timeMs: level.algorithm === 'iterative' ? level.timeMs : MELT_TIME_CAP_MS,
+      maxDepth: level.algorithm === 'iterative' ? 0 : level.depth,
+      evaluator,
+      ordering: level.ordering,
+      stats,
+      traceMode: req.traceMode,
+      onProgress: (d, r, st) => req.onProgress?.(d, st, r.move),
+    });
+    res = it;
+    trace = it.trace;
+  } else if (level.algorithm === 'iterative') {
     sharedTT ??= new TranspositionTable();
     const it = iterativeDeepening(state, {
       timeMs: level.timeMs,
@@ -82,5 +128,6 @@ export function search(req: SearchRequest): SearchResult {
     stats,
     trace: trace.events,
     traceOverflow: trace.overflow,
+    algorithm,
   };
 }

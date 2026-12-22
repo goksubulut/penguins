@@ -23,6 +23,9 @@ export interface TreeNode {
   order: number;
   /** Index of the `prune` event, if this node cut off its remaining children. */
   pruneOrder: number | null;
+  /** Child of a chance node: the tile that melted and its probability. */
+  melt: number | null;
+  p: number | null;
 }
 
 export function buildTree(events: TraceEvent[]): {
@@ -50,6 +53,8 @@ export function buildTree(events: TraceEvent[]): {
           skipped: [],
           order: i,
           pruneOrder: null,
+          melt: e.melt ?? null,
+          p: e.p ?? null,
         };
         nodes.set(n.id, n);
         const parent = nodes.get(e.parentId);

@@ -17,6 +17,10 @@ import type { CompareSide } from '../../ai/ai.worker';
 import type { EvalName } from '../../ai/evaluate';
 import type { GameState } from '../../engine';
 import { requestCompare } from '../../state/aiClient';
+import type { AlgorithmUsed } from '../../ai/search';
+import type { MctsChild } from '../../ai/mcts';
+import { coordName } from '../../engine';
+import { winChance } from '../strings';
 
 const panelFrame = assetUrl('panel_frame');
 const fmt = (n: number) => n.toLocaleString('tr-TR');
@@ -35,6 +39,13 @@ interface Props {
   /** Summary trace of the last search + the move played (tree, layer 2). */
   tree: { key: number; trace: TraceEvent[]; played: Move | null } | null;
   onPreview: (moves: Move[] | null) => void;
+  /** Which algorithm produced the last search. */
+  algorithm: AlgorithmUsed | null;
+  /** MCTS root statistics of the last search. */
+  mcts: { winRate: number; children: MctsChild[] } | null;
+  size: number;
+  heat: boolean;
+  onHeat: (on: boolean) => void;
 }
 
 export function MindPanel({
@@ -47,8 +58,17 @@ export function MindPanel({
   compare,
   tree,
   onPreview,
+  algorithm,
+  mcts,
+  size,
+  heat,
+  onHeat,
 }: Props) {
-  const decisive = value !== null && Math.abs(value) > WIN / 2;
+  const isMcts = algorithm === 'mcts';
+  const isExpecti = algorithm === 'expectiminimax';
+  // Expectiminimax values are averages: only a value near ±WIN is a certain result.
+  const decisive = value !== null && Math.abs(value) > (isExpecti ? WIN - 500 : WIN / 2);
+  const mixed = isExpecti && value !== null && !decisive && Math.abs(value) > 100;
   return (
     <aside className="mind-panel" style={panelFrame ? frameStyle(panelFrame, 150, 36) : undefined}>
       <h2>{S.mind.title}</h2>
@@ -58,7 +78,35 @@ export function MindPanel({
           <Icon name="icon_depth" size={16} /> {S.mind.depth(String(liveDepth))}…
         </p>
       )}
-      {stats && (
+      {stats && isMcts && (
+        <ul className="counters">
+          <li>
+            🎲{' '}
+            <b>
+              <CountUp value={stats.playouts} format={(n) => fmt(Math.round(n))} />
+            </b>{' '}
+            {S.mind.playouts('').trim()}
+          </li>
+          <li>
+            <Icon name="icon_node" size={18} />{' '}
+            <b>
+              <CountUp value={stats.nodes} format={(n) => fmt(Math.round(n))} />
+            </b>{' '}
+            {S.mind.mctsNodes('').trim()}
+          </li>
+          <li>
+            <Icon name="icon_depth" size={18} /> <b>{stats.depth}</b> {S.mind.mctsDepth('').trim()}
+          </li>
+          <li>
+            <Icon name="icon_clock" size={18} />{' '}
+            <b>
+              <CountUp value={stats.timeMs} format={fmtSec} />
+            </b>{' '}
+            sn
+          </li>
+        </ul>
+      )}
+      {stats && !isMcts && (
         <ul className="counters">
           <li>
             <Icon name="icon_node" size={18} />{' '}
@@ -88,6 +136,15 @@ export function MindPanel({
             </b>{' '}
             sn
           </li>
+          {isExpecti && (
+            <li>
+              🎲{' '}
+              <b>
+                <CountUp value={stats.chanceNodes} format={(n) => fmt(Math.round(n))} />
+              </b>{' '}
+              {S.mind.chanceNodes('').trim()}
+            </li>
+          )}
           {showTT && (
             <li>
               🧠{' '}
@@ -99,7 +156,27 @@ export function MindPanel({
           )}
         </ul>
       )}
-      {value !== null && (
+      {value !== null && isMcts && mcts && (
+        <div className="score">
+          <span className="score-label">{S.mind.winChance}</span>
+          <span
+            className={`score-value ${mcts.winRate > 0.55 ? 'pos' : mcts.winRate < 0.45 ? 'neg' : ''}`}
+          >
+            %{Math.round(mcts.winRate * 100)}
+          </span>
+          <span className="score-comment">{S.mind.comment(value, false)}</span>
+        </div>
+      )}
+      {value !== null && mixed && (
+        <div className="score">
+          <span className="score-label">{S.mind.winChance}</span>
+          <span className={`score-value ${value > 0 ? 'pos' : 'neg'}`}>
+            ≈%{Math.round(winChance(value) * 100)}
+          </span>
+          <span className="score-comment">{S.mind.expectNote}</span>
+        </div>
+      )}
+      {value !== null && !isMcts && !mixed && (
         <div className="score">
           <span className="score-label">{S.mind.score}</span>
           <span className={`score-value ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`}>
@@ -118,12 +195,76 @@ export function MindPanel({
           trace={tree.trace}
           played={tree.played}
           totalPruned={stats.prunedChildren}
+          size={size}
+          onPreview={onPreview}
+        />
+      )}
+      {isMcts && mcts && stats && !thinking && (
+        <MctsView
+          key={stats.playouts}
+          data={mcts}
+          total={stats.playouts}
+          heat={heat}
+          onHeat={onHeat}
           onPreview={onPreview}
         />
       )}
       {history.length > 1 && <ScoreLine history={history} />}
       {compare && !thinking && <Compare key={compare.state.hash} {...compare} />}
     </aside>
+  );
+}
+
+/** Slides 29–31: the root of the MCTS tree — N (playouts) and U/N (win rate) per move. */
+function MctsView({
+  data,
+  total,
+  heat,
+  onHeat,
+  onPreview,
+}: {
+  data: { winRate: number; children: MctsChild[] };
+  total: number;
+  heat: boolean;
+  onHeat: (on: boolean) => void;
+  onPreview: (moves: Move[] | null) => void;
+}) {
+  const rows = data.children.slice(0, 7);
+  const maxN = Math.max(1, rows[0]?.visits ?? 1);
+  return (
+    <div className="mcts-view">
+      <h3>{S.mind.mctsTitle}</h3>
+      <ol className="mcts-rows">
+        {rows.map((c, i) => (
+          <li
+            key={`${c.move.to.r},${c.move.to.c}`}
+            className={i === 0 ? 'best' : ''}
+            onMouseEnter={() => onPreview([c.move])}
+            onMouseLeave={() => onPreview(null)}
+          >
+            <span className="mcts-move">
+              {coordName(c.move.from)}→{coordName(c.move.to)}
+            </span>
+            <span className="bar-track">
+              <span
+                className={`bar ${i === 0 ? 'bar-ab' : 'bar-mm'}`}
+                style={{ width: `${Math.max(2, (100 * c.visits) / maxN)}%` }}
+              />
+            </span>
+            <span className="mcts-n">{fmt(c.visits)}</span>
+            <span className="mcts-w">%{Math.round((100 * c.wins) / Math.max(1, c.visits))}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="tree-note muted">{S.mind.mctsHint}</p>
+      <p className="tree-note muted">
+        {S.mind.mctsPick} ({fmt(total)} oyun)
+      </p>
+      <label className="mcts-heat">
+        <input type="checkbox" checked={heat} onChange={(e) => onHeat(e.target.checked)} />{' '}
+        {S.game.heat}
+      </label>
+    </div>
   );
 }
 
