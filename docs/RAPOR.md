@@ -242,16 +242,24 @@ korundu. Daha kesin bir sonuç için oyun sayısını artırmak gerekir (`npm ru
 Her eşleşmede 10 oyun; iki taraf da oyunların yarısına başlar, süre limitli seviyeler 1,5 sn düşünür.
 Erime modunda zarlar oyun başına sabit tohumla atılır. Sonuçlar `docs/arena.csv` dosyasında.
 
-ARENA_TABLE
+| Eşleşme                   | Mod    | Tahta | Sonuç | Ortalama hamle |
+| ------------------------- | ------ | ----- | ----- | -------------- |
+| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1 | 35,6           |
+| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3 | 27,7           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9 | 32,4           |
+| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 3 – 7 | 31,8           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 1 – 9 | 58,0           |
+| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1 | 27,4           |
 
 - **Fok, Penguen'i iki modda da yener.** 4 hamle derinliğe sabitlenmiş alpha-beta, kendi ufkunun
   ötesini hiç göremez; MCTS ise her simülasyonda oyunu sonuna kadar oynar.
 - **İmparator, Fok'u yener.** İyi bir değerlendirme fonksiyonu (E4, bölge BFS'i) ile yapılan derin
   alpha-beta araması, bu tahta boyutunda rastgele simülasyonlardan daha güvenilir bir bilgi.
+- **Büyük tahta sonucu değiştirmez.** 9×9'da oyun neredeyse iki kat uzar (58 hamle), sonuç yine
+  1 – 9.
 - **Şans farkı küçültür.** Erime modunda Fok İmparator'a karşı daha çok kazanır (10 oyunluk küçük
-  bir örneklem, eğilim olarak okunmalı): zar her iki tarafın
-  hesabını bozar ve expectiminimax'ın derinliği şans düğümleri yüzünden azalır (aynı sürede daha sığ
-  arama), MCTS ise şansı doğal olarak örnekler.
+  bir örneklem, eğilim olarak okunmalı). Zar iki tarafın da hesabını bozar; expectiminimax şans
+  düğümleri yüzünden aynı sürede daha sığ arar, MCTS ise şansı simülasyonlarında doğal olarak örnekler.
 
 ## 5. AI'ın düşüncesini görünür yapan katmanlar
 
