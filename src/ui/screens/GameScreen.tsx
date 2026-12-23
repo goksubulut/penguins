@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LEVELS } from '../../ai/levels';
 import { coordName, idx, isTerminal, loserOf, type Player } from '../../engine';
-import { current, slideMs, useGame } from '../../state/gameStore';
+import { current, slideMs, undoTarget, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
 import { SceneBackground } from '../components/SceneBackground';
 import { GhostMoves } from '../components/GhostLayer';
@@ -13,7 +13,8 @@ import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
 import { Modal } from '../components/Modal';
 import { Segmented } from '../components/Segmented';
-import type { Pose } from '../components/Penguin';
+import type { Pose, Species } from '../components/Penguin';
+import { characterUrl } from '../components/characterArt';
 import { assetUrl } from '../assets/manifest';
 import { LEVEL_TEXT, S } from '../strings';
 
@@ -29,6 +30,11 @@ export function GameScreen() {
   const lastMove = g.moves.at(-1) ?? null;
   const terminal = isTerminal(s);
   const hotseat = g.opponent === 'hotseat';
+  // The Fok level plays as a seal (red vs the player; either side in the arena).
+  const species: Record<Player, Species> = {
+    red: !hotseat && g.level === 'fok' ? 'seal' : 'penguin',
+    blue: g.opponent === 'arena' && g.prefs.blueLevel === 'fok' ? 'seal' : 'penguin',
+  };
   const arena = g.opponent === 'arena';
   const level = LEVELS[g.level];
   const melt = !!s.cracked;
@@ -85,13 +91,21 @@ export function GameScreen() {
 
   // --- "Cold Feet": AI score drops by ≥ 8 in one move (max twice per game) ---
   const [bubble, setBubble] = useState<{ player: Player; text: string } | null>(null);
-  const coldFeetCount = useRef({ game: -1, n: 0 });
+  // `seen`/`show` make the decision once per new AI move: StrictMode runs effects twice, and
+  // undo shortens the history (the same drop must not be counted or shown again).
+  const coldFeet = useRef({ game: -1, n: 0, seen: 0, show: false });
   useEffect(() => {
     const h = g.aiMoves;
-    if (h.length < 2) return;
-    if (coldFeetCount.current.game !== g.gameId) coldFeetCount.current = { game: g.gameId, n: 0 };
-    if (h[h.length - 2].value - h[h.length - 1].value >= 8 && coldFeetCount.current.n < 2) {
-      coldFeetCount.current.n++;
+    const cf = coldFeet.current;
+    if (cf.game !== g.gameId)
+      Object.assign(cf, { game: g.gameId, n: 0, seen: h.length, show: false });
+    if (h.length !== cf.seen) {
+      const drop = h.length > cf.seen && h.length >= 2;
+      cf.show = drop && h[h.length - 2].value - h[h.length - 1].value >= 8 && cf.n < 2;
+      if (cf.show) cf.n++;
+      cf.seen = h.length;
+    }
+    if (cf.show) {
       const t0 = setTimeout(() => setBubble({ player: 'red', text: S.puns.coldFeet }), 0);
       const t1 = setTimeout(() => setBubble(null), 1500);
       return () => {
@@ -143,7 +157,10 @@ export function GameScreen() {
           : s.toMove === 'blue'
             ? S.game.yourTurn
             : S.game.aiThinking;
-  const badge = assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
+  const badge =
+    species[s.toMove] === 'seal'
+      ? characterUrl(s.toMove, 'seal')
+      : assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
 
   const totals = g.aiMoves.reduce(
     (a, r) => ({
@@ -228,7 +245,7 @@ export function GameScreen() {
                 icon="icon_undo"
                 label={S.game.undo}
                 onClick={g.undo}
-                disabled={g.history.length < 2}
+                disabled={undoTarget(g.history) <= 0}
               />
             )}
             <IconButton icon="icon_restart" label={S.game.restart} onClick={() => g.startGame()} />
@@ -284,6 +301,7 @@ export function GameScreen() {
             interactive={interactive}
             onMove={g.playMove}
             poses={{ blue: poseFor('blue'), red: poseFor('red') }}
+            species={species}
             sinking={phase === 'fall' || phase === 'modal' ? loser : null}
             bubble={shownBubble}
             showTerritory={g.prefs.territory}
@@ -292,7 +310,12 @@ export function GameScreen() {
             heat={heatMap ?? undefined}
             overlay={
               ghost ? (
-                <GhostReplay root={ghost.root} timeline={ghost.timeline} frame={ghostFrame} />
+                <GhostReplay
+                  root={ghost.root}
+                  timeline={ghost.timeline}
+                  frame={ghostFrame}
+                  species={species}
+                />
               ) : undefined
             }
             topOverlay={
@@ -307,7 +330,8 @@ export function GameScreen() {
               lastMove={null}
               interactive={null}
               poses={{ blue: 'idle', red: 'think' }}
-              overlay={<GhostMoves from={previewRoot} moves={preview} />}
+              species={species}
+              overlay={<GhostMoves from={previewRoot} moves={preview} species={species} />}
               ghostCracks={ghostCrackSet(previewRoot, preview)}
             />
           )}

@@ -60,10 +60,46 @@ function loadPrefs(): Prefs {
     territory: false,
   };
   try {
-    return { ...def, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+    return sanitizePrefs(def, JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}'));
   } catch {
     return def;
   }
+}
+
+/**
+ * Stored prefs come from an older version or a hand-edited localStorage: keep only values
+ * the game can use. An unknown level id would make the worker throw (the AI never moves).
+ */
+export function sanitizePrefs(def: Prefs, raw: unknown): Prefs {
+  if (!raw || typeof raw !== 'object') return def;
+  const r = raw as Record<string, unknown>;
+  const bool = (k: 'mindPanel' | 'ghosts' | 'territory') =>
+    typeof r[k] === 'boolean' ? (r[k] as boolean) : def[k];
+  return {
+    mode: r.mode === 'classic' || r.mode === 'melt' ? r.mode : def.mode,
+    size: (BOARD_SIZES as readonly unknown[]).includes(r.size) ? (r.size as number) : def.size,
+    blueLevel:
+      typeof r.blueLevel === 'string' && Object.hasOwn(LEVELS, r.blueLevel)
+        ? (r.blueLevel as LevelId)
+        : def.blueLevel,
+    mindPanel: bool('mindPanel'),
+    ghosts: bool('ghosts'),
+    ghostSpeed:
+      r.ghostSpeed === 'slow' || r.ghostSpeed === 'normal' || r.ghostSpeed === 'fast'
+        ? r.ghostSpeed
+        : def.ghostSpeed,
+    territory: bool('territory'),
+  };
+}
+
+/**
+ * Undo (vs the AI): length of the history after going back to the previous position where
+ * it was the player's (blue) turn, or 0 when there is nothing to undo.
+ */
+export function undoTarget(history: GameState[]): number {
+  let n = history.length - 1;
+  while (n > 0 && history[n - 1].toMove !== 'blue') n--;
+  return n;
 }
 
 interface GameStore {
@@ -189,8 +225,12 @@ export const useGame = create<GameStore>((set, get) => ({
           : initialState(s.prefs.size, s.first),
       ],
       melts: [],
+      // The score runs while the arena stays open ("next game"); a new arena from the
+      // menu (maybe with other levels) starts from 0:0.
       arenaScore:
-        opponent === 'arena' && s.opponent === 'arena' ? s.arenaScore : { blue: 0, red: 0 },
+        opponent === 'arena' && s.opponent === 'arena' && s.screen === 'game'
+          ? s.arenaScore
+          : { blue: 0, red: 0 },
       moves: [],
       thinking: false,
       ghost: null,
@@ -214,17 +254,21 @@ export const useGame = create<GameStore>((set, get) => ({
     if (!LEVELS[st.level].undo || st.opponent !== 'ai') return;
     cancelSearch();
     // Go back to the previous position where it was the player's (blue) turn.
-    let n = st.history.length - 1;
-    while (n > 0 && st.history[n - 1].toMove !== 'blue') n--;
+    const n = undoTarget(st.history);
     if (n <= 0) return;
+    // history[n - 1] (ply n − 1) already contains the melt that happened after move n − 1.
+    const melts = st.melts.filter((x) => x.ply <= n - 1);
     set({
       history: st.history.slice(0, n),
       moves: st.moves.slice(0, n - 1),
       thinking: false,
       ghost: null,
       progress: null,
+      // The last search belongs to a position that was taken back.
+      lastSearch: null,
+      lastSearchState: null,
       aiMoves: st.aiMoves.filter((r) => r.ply < n - 1),
-      melts: st.melts.filter((x) => x.ply < n - 1),
+      melts,
       gameId: st.gameId + 1,
     });
   },

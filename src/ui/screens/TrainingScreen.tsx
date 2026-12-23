@@ -12,6 +12,7 @@ import { SceneBackground } from '../components/SceneBackground';
 import { IconButton } from '../components/IconButton';
 import { Segmented } from '../components/Segmented';
 import { TrainingTree } from '../components/TrainingTree';
+import { controlOwnsKey } from '../keys';
 import { S } from '../strings';
 
 const SPEEDS = [0.5, 1, 2];
@@ -79,6 +80,8 @@ export function TrainingScreen() {
   // Keyboard: → step, ← back, space play/pause
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Without this ←/→ on the scrubber stepped twice and Space on a button toggled play.
+      if (controlOwnsKey(e.target, e.key)) return;
       if (e.key === 'ArrowRight') setStep((i) => Math.min(last, i + 1));
       else if (e.key === 'ArrowLeft') setStep((i) => Math.max(0, i - 1));
       else if (e.key === 'Home') setStep(0);

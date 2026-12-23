@@ -50,7 +50,7 @@ bir testle de doğrulanır ("7x7 start gives each penguin 17 moves").
 | **Oyun**                | Tahta, sıra rozeti, hamle sayacı. Üst çubukta Geri Al (yalnız Yavru), Yeniden Başla, Menü, Zihin Paneli, Hayalet Penguenler (ve hızı), Bölge haritası, Fok'ta MCTS ısı haritası düğmeleri.                     |
 | **AI Zihin Paneli**     | AI'ın son aramasının sayaçları: düşünülen durum, budanan dal, derinlik, süre, TT isabeti, puan ve "Kim önde?" çizgisi; arama ağacı (kök + 2 seviye); "Minimax ile karşılaştır" butonu.                         |
 | **Eğitim Modu**         | 4×4 tahtada hazır pozisyonlar (Başlangıç, Slayt 11, Kötü sıralama, Oyun sonu). Minimax ya da alpha-beta, derinlik 2/3, move ordering aç/kapa. Arama **olay olay** oynatılır, her olay Türkçe açıklanır.        |
-| **AI vs AI arenası**    | Mavi ve kırmızıya ayrı seviye seçilir, iki AI birbirine karşı oynar, skor tutulur. Mod ve tahta boyutu menüden gelir.                                                                                          |
+| **AI vs AI arenası**    | Mavi ve kırmızıya ayrı seviye seçilir, iki AI birbirine karşı oynar. Skor "Sonraki oyun" ile birikir, menüden açılan yeni arena 0:0 başlar. Mod ve boyut menüden gelir.                                        |
 | **Oyun sonu penceresi** | Kazanan, toplam hamle, AI'ın düşündüğü durum sayısı, budanan dal, en derin seviye; "Tekrar Oyna" / "Seviye Değiştir".                                                                                          |
 
 ### 1.3 Adım adım nasıl oynanır?
@@ -109,7 +109,7 @@ seviyeler (İmparator, Fok) aynı sürede daha sığ bakar.
 
 ### 2.5 Zorluk seviyeleri
 
-Tanımlar `src/ai/levels.ts:22–68` içinde, seçim mantığı `src/ai/search.ts:47–133` içindedir.
+Tanımlar `src/ai/levels.ts:22–68` içinde, seçim mantığı `src/ai/search.ts:47–135` içindedir.
 
 | Seviye       | Klasik modda algoritma                                                 | Derinlik / süre | Eval | Ordering | TT  | Erime modunda                                         | Ekstra                                                              |
 | ------------ | ---------------------------------------------------------------------- | --------------- | ---- | -------- | --- | ----------------------------------------------------- | ------------------------------------------------------------------- |
@@ -192,7 +192,7 @@ MINIMAX(s, d):
 
 **Neden:** Dersin temel algoritması; alpha-beta'nın doğruluğunu ölçmek için referans. Yavru'da
 bilinçli olarak zayıf tutuldu (derinlik 2, eşit hamleler arasında rastgele seçim,
-`src/ai/search.ts:118–122`), böylece yeni başlayan biri de kazanabilir.
+`src/ai/search.ts:119–123`), böylece yeni başlayan biri de kazanabilir.
 
 **Ders konusu:** Game Playing, slayt 6–8.
 
@@ -424,7 +424,7 @@ EXPECTIMINIMAX(s) =
   Σ_r P(r) · EXPECTIMINIMAX(RESULT(s, r))  s bir CHANCE düğümüyse
 ```
 
-**Nerede:** `src/ai/expectiminimax.ts:45` (`expectiminimax`), `:62` (`node`). Şans düğümü kolu
+**Nerede:** `src/ai/expectiminimax.ts:51` (`expectiminimax`), `:69` (`node`). Şans düğümü kolu
 `:102–123`; sonuçlar ve olasılıklar motordan gelir (`meltOutcomes`, `src/engine/melt.ts:66`;
 `applyMelt`, `:73`). Zamanlı sürüm `expectiDeepening` (`expectiminimax.ts:193`).
 
@@ -468,7 +468,7 @@ Testler bunu doğrular: `enter` sayısı = düğüm sayacı, budanan hamle topla
 sayacı, ağaçtaki yeşil yol = oynanan hamle, her hayalet dizisi trace'te var ve yasal.
 
 Hayaletler yalnız minimax/alpha-beta ailesinde oynatılır; MCTS'in trace'i yoktur, expectiminimax
-dizileri şans düğümlerinden geçer (`src/state/gameStore.ts:271`).
+dizileri şans düğümlerinden geçer (`src/state/gameStore.ts:315`).
 
 ### 3.11 Web Worker'da arama
 
@@ -477,7 +477,7 @@ saniye CPU harcar; ana iş parçacığında çalışsa animasyonlar ve tıklamal
 menüye dönme) worker'ı **sonlandırıp** yenisini açarak yapılır (`src/state/aiClient.ts:46–53`),
 çünkü senkron bir aramayı içeriden durdurmanın başka güvenli yolu yoktur. "Minimax ile karşılaştır"
 ayrı, kısa ömürlü bir worker'da çalışır (`aiClient.ts:61`) ve oyun AI'ını bloklamaz; minimax üstel
-olduğu için en fazla 4 derinlikte karşılaştırır (`src/ui/screens/GameScreen.tsx:312–316`).
+olduğu için en fazla 4 derinlikte karşılaştırır (`src/ui/screens/GameScreen.tsx:351–355`).
 
 ### 3.12 Renk aynalama (`swapColors`)
 
@@ -487,7 +487,7 @@ sıradaki oyuncu, batan penguen; hash yeniden hesaplanır (`src/engine/melt.ts:1
 **Neden?** Bütün arama kodu "kırmızı = MAX" varsayımıyla yazıldı (eval, utility, trace hep
 kırmızının gözünden). Mavi tarafı da bir AI'ın oynaması gerektiğinde (AI vs AI arenası,
 self-play, tune scriptleri) aramayı iki kez yazmak yerine pozisyon aynalanır, aranır ve dönen hamle
-gerçek tahtada oynanır (`src/state/gameStore.ts:249–253`, `scripts/arena.ts:51`). Hamlenin
+gerçek tahtada oynanır (`src/state/gameStore.ts:293–297`, `scripts/arena.ts:51`). Hamlenin
 koordinatları değişmez; sadece "kimin penguen olduğu" değişir. Oyun simetrik olduğundan bu
 dönüşüm oyunun değerini korur. Test: "swapColors keeps the cracks and mirrors the sunk penguin".
 

@@ -14,7 +14,7 @@ import {
 } from '../../engine';
 import { slideMs } from '../../state/gameStore';
 import { S } from '../strings';
-import { Penguin, type Pose } from './Penguin';
+import { Penguin, type Pose, type Species } from './Penguin';
 import { SpeechBubble } from './SpeechBubble';
 import { NineSliceFrame, Splash } from './BoardFx';
 import { assetUrl } from '../assets/manifest';
@@ -31,6 +31,8 @@ interface BoardProps {
   interactive: Player | null;
   onMove?: (m: Move) => void;
   poses: Record<Player, Pose>;
+  /** Character per side (default penguin): the Fok level plays as a seal. */
+  species?: Partial<Record<Player, Species>>;
   sinking?: Player | null;
   bubble?: { player: Player; text: string } | null;
   showTerritory?: boolean;
@@ -94,6 +96,7 @@ export function Board(props: BoardProps) {
     showTerritory,
     overlay,
     ghostCracks,
+    species,
   } = props;
   const n = state.size;
   const W = n * TILE + PAD * 2;
@@ -252,7 +255,7 @@ export function Board(props: BoardProps) {
                 }
           }
         >
-          <Penguin player={p} pose={pose} flip={flip} />
+          <Penguin player={p} pose={pose} flip={flip} species={species?.[p]} />
         </motion.g>
         <AnimatePresence>
           {bubble?.player === p && <SpeechBubble key={bubble.text} text={bubble.text} />}

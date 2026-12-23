@@ -1,25 +1,37 @@
 // Layer 3 (section 8.3): the current frame of the ghost replay + the final arrows.
 import { motion } from 'framer-motion';
-import type { GameState, Move } from '../../engine';
+import type { GameState, Move, Player } from '../../engine';
 import type { GhostTimeline } from '../../state/ghostTimeline';
 import { tileCenter } from './boardGeometry';
 import { GhostMoves } from './GhostLayer';
+import type { Species } from './Penguin';
 
 export function GhostReplay({
   root,
   timeline,
   frame,
+  species,
 }: {
   root: GameState;
   timeline: GhostTimeline;
   frame: number;
+  /** Character per side, so a Fok side's ghosts are seals too. */
+  species?: Partial<Record<Player, Species>>;
 }) {
   const f = timeline.frames[frame];
   if (!f || f.seq === -1) return null;
   const seq = timeline.sequences[f.seq];
   const moves = seq.moves.slice(0, f.shown);
   const flash = seq.pruned && f.shown === seq.moves.length;
-  return <GhostMoves key={`${f.seq}-${f.shown}`} from={root} moves={moves} flash={flash} />;
+  return (
+    <GhostMoves
+      key={`${f.seq}-${f.shown}`}
+      from={root}
+      moves={moves}
+      flash={flash}
+      species={species}
+    />
+  );
 }
 
 /** The chosen line, drawn above the penguins: AI move = solid red arrow, expected reply = dashed blue. */
