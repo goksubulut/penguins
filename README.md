@@ -12,6 +12,7 @@ yanında **Monte Carlo tree search** ile oynayan bir rakip ve şanslı **Erime m
 ![Oyun ekranı: tahta ve AI Zihin Paneli](docs/screenshots/game.webp)
 
 - Rapor (algoritmalar, slayt–kod eşleşmesi, benchmark): [`docs/RAPOR.md`](docs/RAPOR.md)
+- Oyun ve kod rehberi (kurallar, modlar, algoritmalar, teknolojiler, sunum soruları): [`docs/OYUN_REHBERI.md`](docs/OYUN_REHBERI.md)
 - Tasarım ve geliştirme planı: [`docs/PLAN.md`](docs/PLAN.md) · Yapılacaklar ve durum: [`docs/TODO.md`](docs/TODO.md)
 
 ## Özellikler

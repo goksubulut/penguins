@@ -1,17 +1,15 @@
 // AI Mind Panel, layer 1 (section 8.1): counters, score gauge, "who's ahead" line.
-// The tree (layer 2) and the minimax comparison come in phases 5–6.
+// Layer 2 (search tree / MCTS root) and the minimax comparison follow below.
 import { WIN } from '../../engine';
 import type { AiMoveRecord } from '../../state/gameStore';
 import type { SearchStats } from '../../ai/stats';
 import { S } from '../strings';
 import { CountUp } from './CountUp';
-import { frameStyle } from './frameStyle';
-import { assetUrl } from '../assets/manifest';
 import { TreeView } from './TreeView';
 import type { TraceEvent } from '../../ai/trace';
 import type { Move } from '../../engine';
 import { Icon } from './IconButton';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { sameMove } from '../../ai/ordering';
 import type { CompareSide } from '../../ai/ai.worker';
 import type { EvalName } from '../../ai/evaluate';
@@ -22,7 +20,6 @@ import type { MctsChild } from '../../ai/mcts';
 import { coordName } from '../../engine';
 import { winChance } from '../strings';
 
-const panelFrame = assetUrl('panel_frame');
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const fmtSec = (ms: number) =>
   (ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: ms < 100 ? 3 : 2 });
@@ -69,90 +66,69 @@ export function MindPanel({
   // Expectiminimax values are averages: only a value near ±WIN is a certain result.
   const decisive = value !== null && Math.abs(value) > (isExpecti ? WIN - 500 : WIN / 2);
   const mixed = isExpecti && value !== null && !decisive && Math.abs(value) > 100;
+  const n0 = (n: number) => fmt(Math.round(n));
+  const status = thinking ? 'thinking' : stats ? 'ready' : 'idle';
   return (
-    <aside className="mind-panel" style={panelFrame ? frameStyle(panelFrame, 150, 36) : undefined}>
-      <h2>{S.mind.title}</h2>
-      {!stats && !thinking && <p className="muted">{S.mind.waiting}</p>}
+    <aside className="mind-panel" aria-label={S.mind.title}>
+      <header className="mind-head">
+        <h2>{S.mind.title}</h2>
+        <span className={`mind-status ${status}`} aria-live="polite">
+          <span className="mind-status-dot" aria-hidden />
+          {thinking && liveDepth !== null ? (
+            <span className="mono">d={liveDepth}</span>
+          ) : thinking ? (
+            '…'
+          ) : null}
+        </span>
+      </header>
+      {!stats && !thinking && <p className="mind-empty">{S.mind.waiting}</p>}
       {thinking && liveDepth !== null && (
-        <p className="muted">
+        <p className="mind-live">
           <Icon name="icon_depth" size={16} /> {S.mind.depth(String(liveDepth))}…
         </p>
       )}
       {stats && isMcts && (
         <ul className="counters">
-          <li>
-            🎲{' '}
-            <b>
-              <CountUp value={stats.playouts} format={(n) => fmt(Math.round(n))} />
-            </b>{' '}
+          <Stat icon="🎲" value={<CountUp value={stats.playouts} format={n0} />}>
             {S.mind.playouts('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_node" size={18} />{' '}
-            <b>
-              <CountUp value={stats.nodes} format={(n) => fmt(Math.round(n))} />
-            </b>{' '}
+          </Stat>
+          <Stat icon="icon_node" value={<CountUp value={stats.nodes} format={n0} />}>
             {S.mind.mctsNodes('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_depth" size={18} /> <b>{stats.depth}</b> {S.mind.mctsDepth('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_clock" size={18} />{' '}
-            <b>
-              <CountUp value={stats.timeMs} format={fmtSec} />
-            </b>{' '}
+          </Stat>
+          <Stat icon="icon_depth" value={stats.depth}>
+            {S.mind.mctsDepth('').trim()}
+          </Stat>
+          <Stat icon="icon_clock" value={<CountUp value={stats.timeMs} format={fmtSec} />}>
             sn
-          </li>
+          </Stat>
         </ul>
       )}
       {stats && !isMcts && (
         <ul className="counters">
-          <li>
-            <Icon name="icon_node" size={18} />{' '}
-            <b>
-              <CountUp value={stats.nodes} format={(n) => fmt(Math.round(n))} />
-            </b>{' '}
+          <Stat icon="icon_node" value={<CountUp value={stats.nodes} format={n0} />}>
             {S.mind.nodes('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_scissors" size={18} />{' '}
-            <b>
-              <CountUp value={stats.prunedChildren} format={(n) => fmt(Math.round(n))} />
-            </b>{' '}
+          </Stat>
+          <Stat icon="icon_scissors" value={<CountUp value={stats.prunedChildren} format={n0} />}>
             {S.mind.pruned('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_depth" size={18} />{' '}
-            <b>
-              <CountUp value={stats.depth} format={(n) => String(Math.round(n))} />
-            </b>{' '}
+          </Stat>
+          <Stat
+            icon="icon_depth"
+            value={<CountUp value={stats.depth} format={(n) => String(Math.round(n))} />}
+          >
             {S.mind.depth('').trim()}
-          </li>
-          <li>
-            <Icon name="icon_clock" size={18} />{' '}
-            <b>
-              <CountUp value={stats.timeMs} format={fmtSec} />
-            </b>{' '}
+          </Stat>
+          <Stat icon="icon_clock" value={<CountUp value={stats.timeMs} format={fmtSec} />}>
             sn
-          </li>
+          </Stat>
           {isExpecti && (
-            <li>
-              🎲{' '}
-              <b>
-                <CountUp value={stats.chanceNodes} format={(n) => fmt(Math.round(n))} />
-              </b>{' '}
+            <Stat icon="🎲" value={<CountUp value={stats.chanceNodes} format={n0} />}>
               {S.mind.chanceNodes('').trim()}
-            </li>
+            </Stat>
           )}
           {showTT && (
-            <li>
-              🧠{' '}
-              <b>
-                <CountUp value={stats.ttHits} format={(n) => fmt(Math.round(n))} />
-              </b>{' '}
+            <Stat icon="🧠" value={<CountUp value={stats.ttHits} format={n0} />}>
               {S.mind.ttHits('').trim()}
-            </li>
+            </Stat>
           )}
         </ul>
       )}
@@ -165,6 +141,7 @@ export function MindPanel({
             %{Math.round(mcts.winRate * 100)}
           </span>
           <span className="score-comment">{S.mind.comment(value, false)}</span>
+          <Gauge p={mcts.winRate} />
         </div>
       )}
       {value !== null && mixed && (
@@ -174,6 +151,7 @@ export function MindPanel({
             ≈%{Math.round(winChance(value) * 100)}
           </span>
           <span className="score-comment">{S.mind.expectNote}</span>
+          <Gauge p={winChance(value)} />
         </div>
       )}
       {value !== null && !isMcts && !mixed && (
@@ -189,6 +167,7 @@ export function MindPanel({
           <span className="score-comment">{S.mind.comment(value, decisive)}</span>
         </div>
       )}
+      {history.length > 1 && <ScoreLine history={history} />}
       {tree && stats && !thinking && (
         <TreeView
           key={tree.key}
@@ -209,9 +188,31 @@ export function MindPanel({
           onPreview={onPreview}
         />
       )}
-      {history.length > 1 && <ScoreLine history={history} />}
       {compare && !thinking && <Compare key={compare.state.hash} {...compare} />}
     </aside>
+  );
+}
+
+/** One counter: an icon (asset name or emoji), a big number and its caption. */
+function Stat({ icon, value, children }: { icon: string; value: ReactNode; children: ReactNode }) {
+  return (
+    <li className="stat">
+      <span className="stat-icon" aria-hidden>
+        {icon.startsWith('icon_') ? <Icon name={icon} size={16} /> : icon}
+      </span>
+      <b className="stat-value">{value}</b>
+      <span className="stat-label">{children}</span>
+    </li>
+  );
+}
+
+/** Win-chance meter: blue (player) on the left, red (AI) on the right. */
+function Gauge({ p }: { p: number }) {
+  return (
+    <span className="gauge" aria-hidden>
+      <span className="gauge-fill" style={{ width: `${Math.round(p * 100)}%` }} />
+      <span className="gauge-mid" />
+    </span>
   );
 }
 
@@ -270,16 +271,48 @@ function MctsView({
 
 function ScoreLine({ history }: { history: AiMoveRecord[] }) {
   const W = 260;
-  const H = 70;
+  const H = 64;
   const vals = history.map((h) => Math.max(-20, Math.min(20, h.value)));
-  const pts = vals.map(
-    (v, i) => `${(i / (vals.length - 1)) * W},${H / 2 - (v / 20) * (H / 2 - 4)}`,
-  );
+  const xy = vals.map((v, i) => [(i / (vals.length - 1)) * W, H / 2 - (v / 20) * (H / 2 - 4)]);
+  const pts = xy.map(([x, y]) => `${x},${y}`).join(' ');
   return (
-    <svg className="score-line" viewBox={`0 0 ${W} ${H}`} aria-label="Kim önde?">
-      <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="var(--pruned)" strokeDasharray="4 4" />
-      <polyline points={pts.join(' ')} fill="none" stroke="var(--team-red)" strokeWidth={2.5} />
-    </svg>
+    <figure className="score-line-wrap">
+      <figcaption>Kim önde?</figcaption>
+      <svg
+        className="score-line"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Kim önde?"
+      >
+        <defs>
+          <linearGradient id="score-area" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="var(--team-red)" stopOpacity="0.32" />
+            <stop offset="0.5" stopColor="var(--team-red)" stopOpacity="0" />
+            <stop offset="0.5" stopColor="var(--team-blue)" stopOpacity="0" />
+            <stop offset="1" stopColor="var(--team-blue)" stopOpacity="0.32" />
+          </linearGradient>
+        </defs>
+        <polygon points={`0,${H / 2} ${pts} ${W},${H / 2}`} fill="url(#score-area)" />
+        <line
+          x1={0}
+          x2={W}
+          y1={H / 2}
+          y2={H / 2}
+          stroke="var(--pruned)"
+          strokeDasharray="3 4"
+          vectorEffect="non-scaling-stroke"
+        />
+        <polyline
+          points={pts}
+          fill="none"
+          stroke="var(--team-red)"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </figure>
   );
 }
 

@@ -12,6 +12,7 @@ import type { Move } from '../../engine';
 import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
 import { Modal } from '../components/Modal';
+import { Segmented } from '../components/Segmented';
 import type { Pose } from '../components/Penguin';
 import { assetUrl } from '../assets/manifest';
 import { LEVEL_TEXT, S } from '../strings';
@@ -179,87 +180,101 @@ export function GameScreen() {
   return (
     <div className="screen game-screen">
       <SceneBackground scene="game" />
-      <header className="top-bar">
-        <div className={`turn turn-${s.toMove}`}>
-          {badge ? <img src={badge} alt="" /> : <span className="badge-ph" />}
-          <span>{turnText}</span>
-        </div>
-        <div className="move-count">
-          {S.game.move}: <b>{s.ply}</b>
-        </div>
-        {!hotseat && !arena && (
-          <div className="level-badge">
-            {LEVEL_TEXT[g.level].emoji} {LEVEL_TEXT[g.level].name}
+      <header className="top-bar hud">
+        <div className="hud-status">
+          <div className={`turn turn-${terminal ? 'none' : s.toMove}`} aria-live="polite">
+            {badge ? <img src={badge} alt="" /> : <span className="badge-ph" />}
+            <span className="turn-text">{turnText || '—'}</span>
+            {(thinking || pending) && <span className="turn-pulse" aria-hidden />}
           </div>
-        )}
-        {arena && (
-          <div className="level-badge arena-badge">
-            <span className="team-blue-text">
-              {LEVEL_TEXT[g.prefs.blueLevel].emoji} {LEVEL_TEXT[g.prefs.blueLevel].name}{' '}
-              <b>{g.arenaScore.blue}</b>
-            </span>
-            {' – '}
-            <span className="team-red-text">
-              <b>{g.arenaScore.red}</b> {LEVEL_TEXT[g.level].name} {LEVEL_TEXT[g.level].emoji}
-            </span>
-          </div>
-        )}
-        {melt && (
-          <div className="melt-badge" title={S.howto.melt}>
-            {freshMelt
-              ? S.game.melted(tileName(freshMelt.tile, s.size))
-              : S.game.cracksLeft(cracksLeft)}
-          </div>
-        )}
-        <div className="spacer" />
-        {level.undo && g.opponent === 'ai' && (
-          <IconButton
-            icon="icon_undo"
-            label={S.game.undo}
-            onClick={g.undo}
-            disabled={g.history.length < 2}
-          />
-        )}
-        <IconButton icon="icon_restart" label={S.game.restart} onClick={() => g.startGame()} />
-        <IconButton icon="icon_home" label={S.game.menu} onClick={g.toMenu} />
-        {!hotseat && (
-          <>
-            <IconButton
-              icon="icon_brain"
-              label={S.game.mindPanel}
-              active={g.prefs.mindPanel}
-              onClick={() => g.togglePref('mindPanel')}
-            />
-            {g.prefs.ghosts && (
-              <div className="speed" role="group" aria-label={S.game.ghostSpeed}>
-                {(['slow', 'normal', 'fast'] as const).map((v) => (
-                  <button
-                    key={v}
-                    className={g.prefs.ghostSpeed === v ? 'on' : ''}
-                    onClick={() => g.setGhostSpeed(v)}
-                  >
-                    {S.game.speeds[v]}
-                  </button>
-                ))}
+          <div className="hud-chips">
+            <div className="chip move-count">
+              <span className="chip-label">{S.game.move}</span>
+              <b className="mono">{s.ply}</b>
+            </div>
+            {!hotseat && !arena && (
+              <div className="chip level-badge">
+                <span aria-hidden>{LEVEL_TEXT[g.level].emoji}</span> {LEVEL_TEXT[g.level].name}
               </div>
             )}
+            {arena && (
+              <div className="chip arena-badge" aria-label={S.game.arenaScore}>
+                <span className="team-blue-text">
+                  {LEVEL_TEXT[g.prefs.blueLevel].name}
+                  <b className="mono">{g.arenaScore.blue}</b>
+                </span>
+                <span className="arena-dash" aria-hidden>
+                  :
+                </span>
+                <span className="team-red-text">
+                  <b className="mono">{g.arenaScore.red}</b>
+                  {LEVEL_TEXT[g.level].name}
+                </span>
+              </div>
+            )}
+            {melt && (
+              <div className={`chip melt-badge${freshMelt ? ' fresh' : ''}`} title={S.howto.melt}>
+                {freshMelt
+                  ? S.game.melted(tileName(freshMelt.tile, s.size))
+                  : S.game.cracksLeft(cracksLeft)}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="hud-tools">
+          <div className="toolbar" role="group" aria-label="Oyun">
+            {level.undo && g.opponent === 'ai' && (
+              <IconButton
+                icon="icon_undo"
+                label={S.game.undo}
+                onClick={g.undo}
+                disabled={g.history.length < 2}
+              />
+            )}
+            <IconButton icon="icon_restart" label={S.game.restart} onClick={() => g.startGame()} />
+            <IconButton icon="icon_home" label={S.game.menu} onClick={g.toMenu} />
+          </div>
+          <div className="toolbar" role="group" aria-label="Görünüm">
+            {!hotseat && (
+              <>
+                <IconButton
+                  icon="icon_brain"
+                  label={S.game.mindPanel}
+                  active={g.prefs.mindPanel}
+                  onClick={() => g.togglePref('mindPanel')}
+                />
+                <IconButton
+                  icon="icon_ghost"
+                  label={S.game.ghosts}
+                  active={g.prefs.ghosts}
+                  onClick={() => g.togglePref('ghosts')}
+                />
+                {g.prefs.ghosts && (
+                  <Segmented
+                    size="sm"
+                    label={S.game.ghostSpeed}
+                    className="speed"
+                    value={g.prefs.ghostSpeed}
+                    onChange={g.setGhostSpeed}
+                    options={(['slow', 'normal', 'fast'] as const).map((v) => ({
+                      value: v,
+                      label: S.game.speeds[v],
+                    }))}
+                  />
+                )}
+              </>
+            )}
             <IconButton
-              icon="icon_ghost"
-              label={S.game.ghosts}
-              active={g.prefs.ghosts}
-              onClick={() => g.togglePref('ghosts')}
+              icon="icon_map"
+              label={S.game.territory}
+              active={g.prefs.territory}
+              onClick={() => g.togglePref('territory')}
             />
-          </>
-        )}
-        <IconButton
-          icon="icon_map"
-          label={S.game.territory}
-          active={g.prefs.territory}
-          onClick={() => g.togglePref('territory')}
-        />
+          </div>
+        </div>
       </header>
 
-      <main className="game-main">
+      <main className={`game-main${!hotseat && g.prefs.mindPanel ? ' with-panel' : ''}`}>
         <div className="board-stack">
           <Board
             key={g.gameId}
@@ -381,9 +396,17 @@ function EndModal(props: {
         : S.end.lose;
   const art = assetUrl(playerWon || hotseat ? 'title_win' : 'title_lose');
   const fmt = (n: number) => n.toLocaleString('tr-TR');
+  const outcome = playerWon || hotseat ? 'win' : 'lose';
+  const stats: [string, string][] = [[S.end.totalMoves, String(moves)]];
+  if (!hotseat)
+    stats.push(
+      [S.end.totalNodes, fmt(totals.nodes)],
+      [S.end.totalPruned, fmt(totals.pruned)],
+      [S.end.maxDepth, String(totals.depth)],
+    );
   return (
-    <Modal>
-      {playerWon || hotseat ? (
+    <Modal label={title} size="narrow" className={`end-modal end-${outcome}`}>
+      {outcome === 'win' ? (
         <div
           className={`end-ribbon${art ? ' has-art' : ''}`}
           style={art ? { backgroundImage: `url(${art})` } : undefined}
@@ -397,20 +420,18 @@ function EndModal(props: {
         </>
       )}
       {props.sank && <p className="end-sub">{S.end.sank}</p>}
-      {!hotseat && !playerWon && !props.sank && <p className="end-sub">{S.puns.slip}</p>}
+      {!hotseat && !playerWon && !props.sank && (
+        <p className="end-sub" lang="en">
+          {S.puns.slip}
+        </p>
+      )}
       <dl className="end-stats">
-        <dt>{S.end.totalMoves}</dt>
-        <dd>{moves}</dd>
-        {!hotseat && (
-          <>
-            <dt>{S.end.totalNodes}</dt>
-            <dd>{fmt(totals.nodes)}</dd>
-            <dt>{S.end.totalPruned}</dt>
-            <dd>{fmt(totals.pruned)}</dd>
-            <dt>{S.end.maxDepth}</dt>
-            <dd>{totals.depth}</dd>
-          </>
-        )}
+        {stats.map(([k, v]) => (
+          <div key={k} className="end-stat">
+            <dt>{k}</dt>
+            <dd className="mono">{v}</dd>
+          </div>
+        ))}
       </dl>
       <div className="modal-buttons">
         <button className="btn primary" onClick={props.onAgain}>

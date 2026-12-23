@@ -10,6 +10,7 @@ import { runTraining, type Algorithm } from '../../training/run';
 import { Board } from '../components/Board';
 import { SceneBackground } from '../components/SceneBackground';
 import { IconButton } from '../components/IconButton';
+import { Segmented } from '../components/Segmented';
 import { TrainingTree } from '../components/TrainingTree';
 import { S } from '../strings';
 
@@ -117,63 +118,70 @@ export function TrainingScreen() {
   return (
     <div className="screen training-screen">
       <SceneBackground scene="game" />
-      <header className="top-bar">
-        <h2 className="training-title">{T.title}</h2>
-        <label className="field">
-          {T.position}
-          <select
-            value={settings.posId}
-            onChange={(e) => {
-              const p = TRAINING_POSITIONS.find((x) => x.id === e.target.value)!;
-              change({ posId: p.id, depth: p.depth });
-            }}
-          >
-            {TRAINING_POSITIONS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="segmented small" role="group" aria-label={T.depth}>
-          <span className="seg-label">{T.depth}</span>
-          {([2, 3] as const).map((d) => (
-            <button
-              key={d}
-              className={settings.depth === d ? 'on' : ''}
-              onClick={() => change({ depth: d })}
-            >
-              {d}
-            </button>
-          ))}
+      <header className="top-bar training-bar">
+        <div className="training-heading">
+          <IconButton icon="icon_home" label={T.back} onClick={() => setScreen('menu')} />
+          <div>
+            <p className="bar-eyebrow" lang="en">
+              {S.menu.kicker}
+            </p>
+            <h2 className="training-title">{T.title}</h2>
+          </div>
         </div>
-        <div className="segmented small" role="group" aria-label={T.algorithm}>
-          {(['minimax', 'alphabeta'] as const).map((a) => (
-            <button
-              key={a}
-              className={settings.algo === a ? 'on' : ''}
-              onClick={() => change({ algo: a })}
-            >
-              {T[a]}
-            </button>
-          ))}
-        </div>
-        <label className={`field check${settings.algo === 'minimax' ? ' disabled' : ''}`}>
-          <input
-            type="checkbox"
-            checked={settings.ordering}
-            disabled={settings.algo === 'minimax'}
-            onChange={(e) => change({ ordering: e.target.checked })}
+        <div className="training-controls">
+          <label className="field">
+            <span className="seg-caption">{T.position}</span>
+            <span className="select-wrap">
+              <select
+                value={settings.posId}
+                onChange={(e) => {
+                  const p = TRAINING_POSITIONS.find((x) => x.id === e.target.value)!;
+                  change({ posId: p.id, depth: p.depth });
+                }}
+              >
+                {TRAINING_POSITIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </label>
+          <Segmented
+            caption
+            size="sm"
+            label={T.depth}
+            value={settings.depth}
+            onChange={(d) => change({ depth: d })}
+            options={([2, 3] as const).map((d) => ({ value: d, label: String(d) }))}
           />
-          {T.ordering}
-        </label>
-        <div className="spacer" />
-        <IconButton icon="icon_home" label={T.back} onClick={() => setScreen('menu')} />
+          <Segmented
+            caption
+            size="sm"
+            label={T.algorithm}
+            value={settings.algo}
+            onChange={(a) => change({ algo: a })}
+            options={(['minimax', 'alphabeta'] as const).map((a) => ({ value: a, label: T[a] }))}
+          />
+          <label className={`field check${settings.algo === 'minimax' ? ' disabled' : ''}`}>
+            <input
+              type="checkbox"
+              className="switch"
+              checked={settings.ordering}
+              disabled={settings.algo === 'minimax'}
+              onChange={(e) => change({ ordering: e.target.checked })}
+            />
+            <span>{T.ordering}</span>
+          </label>
+        </div>
       </header>
 
       <main className="training-main">
         <section className="training-left">
-          <p className="training-desc">{pos.description}</p>
+          <div className="training-desc">
+            <span className="section-label">{pos.name}</span>
+            <p>{pos.description}</p>
+          </div>
           <Board
             state={boardState}
             lastMove={lastMove}
@@ -184,62 +192,64 @@ export function TrainingScreen() {
         <section className="training-right">
           <TrainingTree events={run.events} snap={snap} finished={step === last} />
           <div className="explain-box" aria-live="polite">
-            {sentence}
+            <p>{sentence}</p>
           </div>
           <div className="counter-strip">
-            <span>{T.visited(snap.visited, run.stats.nodes)}</span>
-            <span>{T.pruned(snap.prunedCount)}</span>
-            <span className="muted">{T.compare(counts.mm, counts.ab)}</span>
+            <span className="chip">{T.visited(snap.visited, run.stats.nodes)}</span>
+            <span className="chip chip-pruned">{T.pruned(snap.prunedCount)}</span>
+            <span className="counter-compare">{T.compare(counts.mm, counts.ab)}</span>
           </div>
           {run.overflow && <p className="warning">{T.overflow}</p>}
         </section>
       </main>
 
       <footer className="control-bar">
-        <IconButton
-          icon="icon_rewind"
-          label={T.rewind}
-          onClick={() => (setStep(0), setPlaying(false))}
-          disabled={step === 0}
-        />
-        <IconButton
-          icon="icon_step_back"
-          label={T.stepBack}
-          onClick={() => setStep((i) => Math.max(0, i - 1))}
-          disabled={step === 0}
-        />
-        <IconButton
-          icon={playing ? 'icon_pause' : 'icon_play'}
-          label={playing ? T.pause : T.play}
-          onClick={() => (step >= last ? (setStep(0), setPlaying(true)) : setPlaying((p) => !p))}
-          active={playing}
-        />
-        <IconButton
-          icon="icon_step"
-          label={T.step}
-          onClick={() => setStep((i) => Math.min(last, i + 1))}
-          disabled={step >= last}
-        />
-        <div className="segmented small" role="group" aria-label={T.speed}>
-          <span className="seg-label">{T.speed}</span>
-          {SPEEDS.map((v, i) => (
-            <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)}>
-              {T.speeds[i]}
-            </button>
-          ))}
-          <span className="seg-label">{T.perSec}</span>
+        <div className="toolbar transport" role="group" aria-label={T.play}>
+          <IconButton
+            icon="icon_rewind"
+            label={T.rewind}
+            onClick={() => (setStep(0), setPlaying(false))}
+            disabled={step === 0}
+          />
+          <IconButton
+            icon="icon_step_back"
+            label={T.stepBack}
+            onClick={() => setStep((i) => Math.max(0, i - 1))}
+            disabled={step === 0}
+          />
+          <IconButton
+            icon={playing ? 'icon_pause' : 'icon_play'}
+            label={playing ? T.pause : T.play}
+            onClick={() => (step >= last ? (setStep(0), setPlaying(true)) : setPlaying((p) => !p))}
+            active={playing}
+          />
+          <IconButton
+            icon="icon_step"
+            label={T.step}
+            onClick={() => setStep((i) => Math.min(last, i + 1))}
+            disabled={step >= last}
+          />
         </div>
+        <Segmented
+          caption
+          size="sm"
+          label={`${T.speed} (${T.perSec})`}
+          value={speed}
+          onChange={setSpeed}
+          options={SPEEDS.map((v, i) => ({ value: v, label: T.speeds[i] }))}
+        />
         <input
           className="scrubber"
           type="range"
           min={0}
           max={last}
           value={step}
+          style={{ ['--p' as string]: `${last > 0 ? (100 * step) / last : 0}%` }}
           onChange={(e) => (setStep(Number(e.target.value)), setPlaying(false))}
           aria-label={T.event(step + 1, total)}
         />
-        <span className="step-count">{T.event(step + 1, total)}</span>
-        <span className="muted keys">{T.keys}</span>
+        <span className="step-count mono">{T.event(step + 1, total)}</span>
+        <span className="keys">{T.keys}</span>
       </footer>
     </div>
   );

@@ -185,6 +185,13 @@ export const ASSETS: AssetSpec[] = [
     note: 'taçlı imparator',
   },
   {
+    key: 'card_level_fok',
+    dir: 'ui',
+    size: [256, 256],
+    priority: 'required',
+    note: 'başında zar taşıyan fok',
+  },
+  {
     key: 'badge_turn_player',
     dir: 'ui',
     size: [64, 64],
