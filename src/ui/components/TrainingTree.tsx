@@ -86,7 +86,7 @@ export function TrainingTree({
                     ? 'var(--best-path)'
                     : st === 'pruned'
                       ? 'var(--pruned)'
-                      : 'var(--text-500)'
+                      : 'var(--tree-line)'
                 }
                 strokeWidth={isBest ? 4 : 1.5}
                 strokeDasharray={st === 'pruned' ? '5 5' : undefined}
@@ -143,7 +143,7 @@ export function TrainingTree({
                 width={26}
                 height={26}
                 rx={4}
-                fill={st === 'pruned' ? 'none' : '#fff'}
+                fill={st === 'pruned' ? 'none' : 'var(--tree-node-fill)'}
                 stroke={stroke}
                 strokeWidth={sw}
                 strokeDasharray={dash}
@@ -151,7 +151,7 @@ export function TrainingTree({
             ) : n.kind === 'MAX' ? (
               <polygon
                 points={`${n.x},${n.y - 15} ${n.x + 16},${n.y + 12} ${n.x - 16},${n.y + 12}`}
-                fill="#fff"
+                fill="var(--tree-node-fill)"
                 stroke={stroke}
                 strokeWidth={sw}
                 strokeLinejoin="round"
@@ -159,7 +159,7 @@ export function TrainingTree({
             ) : (
               <polygon
                 points={`${n.x - 16},${n.y - 12} ${n.x + 16},${n.y - 12} ${n.x},${n.y + 15}`}
-                fill="#fff"
+                fill="var(--tree-node-fill)"
                 stroke={stroke}
                 strokeWidth={sw}
                 strokeLinejoin="round"
@@ -187,8 +187,8 @@ export function TrainingTree({
                     width={84}
                     height={18}
                     rx={9}
-                    fill="var(--ice-100)"
-                    stroke="var(--ice-300)"
+                    fill="var(--tree-chip-fill)"
+                    stroke="var(--tree-chip-stroke)"
                   />
                   <text x={n.x + 62} y={n.y - 17} textAnchor="middle" className="tt-ab">
                     α={fmt(view.alpha)} β={fmt(view.beta)}

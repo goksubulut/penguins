@@ -225,10 +225,10 @@ function Edge(props: {
       d={d}
       fill="none"
       strokeDasharray={pruned ? '4 4' : undefined}
-      initial={{ opacity: 0, stroke: 'var(--ice-300)', strokeWidth: 1.5 }}
+      initial={{ opacity: 0, stroke: 'var(--tree-edge)', strokeWidth: 1.5 }}
       animate={{
         opacity: 1,
-        stroke: best ? 'var(--best-path)' : pruned ? 'var(--pruned)' : 'var(--ice-300)',
+        stroke: best ? 'var(--best-path)' : pruned ? 'var(--pruned)' : 'var(--tree-edge)',
         strokeWidth: best ? 4 : 1.5,
       }}
       transition={{
@@ -260,7 +260,7 @@ function NodeGlyph(props: {
           ? 'var(--ink-500, #5b6b7a)'
           : 'var(--team-blue)';
   const sw = active ? 4 : 2.5;
-  const fill = pruned ? 'none' : '#fff';
+  const fill = pruned ? 'none' : 'var(--tree-node-fill)';
   const dash = pruned ? '3 3' : undefined;
   if (leaf)
     return (
@@ -329,8 +329,8 @@ function RowView(props: {
           width={128}
           height={28}
           rx={8}
-          fill="var(--ice-100)"
-          stroke="var(--ice-300)"
+          fill="var(--tree-chip-fill)"
+          stroke="var(--tree-chip-stroke)"
         />
         <text x={x + 52} y={y + 5} textAnchor="middle" className="tree-label">
           {S.mind.treeMore(row.count)}

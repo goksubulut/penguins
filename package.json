@@ -19,6 +19,9 @@
     "charts": "tsx scripts/charts.ts"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "framer-motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
