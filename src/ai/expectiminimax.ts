@@ -32,6 +32,11 @@ export interface ExpectiOptions {
   evaluator: Evaluator;
   ordering?: boolean;
   rootFirst?: Move | null;
+  /**
+   * Search every root move with a full window, so `rootChildren` holds exact values
+   * (not alpha-beta bounds). Needed for Yavru's random choice among equally good moves.
+   */
+  exactRoot?: boolean;
   stats?: SearchStats;
   trace?: Trace;
   deadline?: number | null;
@@ -40,6 +45,7 @@ export interface ExpectiOptions {
 class ExpectiContext extends SearchContext {
   ordering = false;
   rootFirst: Move | null = null;
+  exactRoot = false;
 }
 
 export function expectiminimax(s: GameState, o: ExpectiOptions): RootResult {
@@ -52,6 +58,7 @@ export function expectiminimax(s: GameState, o: ExpectiOptions): RootResult {
   );
   ctx.ordering = !!o.ordering;
   ctx.rootFirst = o.rootFirst ?? null;
+  ctx.exactRoot = !!o.exactRoot;
   const rootChildren: RootResult['rootChildren'] = [];
   const value = node(ctx, s, 0, 0, -Infinity, Infinity, -1, null, null, rootChildren);
   ctx.stats.depth = Math.max(ctx.stats.depth, o.depth);
@@ -138,9 +145,14 @@ function node(
 
   let v = kind === 'MAX' ? -Infinity : Infinity;
   let best: Move | null = null;
+  // exactRoot: the root's children get (−∞, +∞), so a pruned child never reports a bound
+  // that merely equals the best value.
+  const full = depth === 0 && ctx.exactRoot;
   for (let i = 0; i < moves.length; i++) {
     const m = moves[i];
-    const cv = node(ctx, result(s, m), depth + 1, plies + 1, alpha, beta, id, m, null, null);
+    const cv = full
+      ? node(ctx, result(s, m), depth + 1, plies + 1, -Infinity, Infinity, id, m, null, null)
+      : node(ctx, result(s, m), depth + 1, plies + 1, alpha, beta, id, m, null, null);
     if (rootChildren) rootChildren.push({ move: m, value: cv });
     const improved = kind === 'MAX' ? cv > v : cv < v;
     if (improved) {
@@ -184,6 +196,8 @@ export interface ExpectiDeepeningOptions {
   maxDepth: number;
   evaluator: Evaluator;
   ordering: boolean;
+  /** See ExpectiOptions.exactRoot. */
+  exactRoot?: boolean;
   stats: SearchStats;
   traceMode: TraceMode;
   onProgress?: (depth: number, res: RootResult, stats: SearchStats) => void;
@@ -208,6 +222,7 @@ export function expectiDeepening(
         evaluator: o.evaluator,
         ordering: o.ordering,
         rootFirst: prevBest,
+        exactRoot: o.exactRoot,
         stats: o.stats,
         trace,
         deadline: d === 1 ? null : deadline,

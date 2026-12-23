@@ -82,6 +82,8 @@ export function search(req: SearchRequest): SearchResult {
       maxDepth: level.algorithm === 'iterative' ? 0 : level.depth,
       evaluator,
       ordering: level.ordering,
+      // Yavru picks at random among the best root moves: their values must be exact.
+      exactRoot: level.randomTies,
       stats,
       traceMode: req.traceMode,
       onProgress: (d, r, st) => req.onProgress?.(d, st, r.move),
