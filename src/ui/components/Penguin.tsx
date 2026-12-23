@@ -2,7 +2,9 @@
 // exists, otherwise draws a placeholder: coloured circle body + accessory
 // (blue: striped scarf, red: beanie with pompom) so the two differ by shape too.
 import type { Player } from '../../engine';
-import { assetUrl } from '../assets/manifest';
+import { fileFor, type Species } from './characterArt';
+
+export type { Species } from './characterArt';
 
 export type Pose =
   'idle' | 'ready' | 'slide' | 'think' | 'win' | 'panic' | 'ghost' | 'smug' | 'blink';
@@ -12,26 +14,17 @@ export const PENGUIN_SIZE = 150;
 /** Plan says 40 %; the delivered ghost art is already pale, so 60 % keeps it readable on ice. */
 const GHOST_OPACITY = 0.6;
 
-function fileFor(player: Player, pose: Pose): string | null {
-  if (pose === 'ghost') return assetUrl(`penguin_ghost_${player}`);
-  const direct = assetUrl(`penguin_${player}_${pose}`);
-  if (direct) return direct;
-  // Fallbacks for optional poses
-  if (pose === 'think' || pose === 'smug' || pose === 'blink')
-    return assetUrl(`penguin_${player}_idle`);
-  return null;
-}
-
 interface Props {
   player: Player;
   pose: Pose;
   /** Mirror horizontally (slide pose looks right by default). */
   flip?: boolean;
+  species?: Species;
 }
 
 /** Rendered inside an SVG <g> whose origin is the penguin's feet (bottom centre). */
-export function Penguin({ player, pose, flip }: Props) {
-  const url = fileFor(player, pose);
+export function Penguin({ player, pose, flip, species }: Props) {
+  const url = fileFor(player, pose, species);
   const transform = flip ? 'scale(-1,1)' : undefined;
   if (url) {
     return (

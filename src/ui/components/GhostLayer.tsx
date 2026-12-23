@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { other, pathOf, type GameState, type Move, type Player } from '../../engine';
 import { FEET, tileCenter } from './boardGeometry';
-import { Penguin } from './Penguin';
+import { Penguin, type Species } from './Penguin';
 import { PathDot } from './Tile';
 
 /** Ghost penguins for a sequence of moves played from `from` (first mover = from.toMove). */
@@ -11,10 +11,12 @@ export function GhostMoves({
   from,
   moves,
   flash,
+  species,
 }: {
   from: GameState;
   moves: Move[];
   flash?: boolean;
+  species?: Partial<Record<Player, Species>>;
 }) {
   const items = moves.map((m, i) => {
     // movers alternate, starting with the side to move in `from`
@@ -34,7 +36,7 @@ export function GhostMoves({
             return <PathDot key={`${c.r},${c.c}`} cx={pc.x} cy={pc.y} />;
           })}
         <g transform={`translate(${t.x},${t.y + FEET})`}>
-          <Penguin player={p} pose="ghost" />
+          <Penguin player={p} pose="ghost" species={species?.[p]} />
           {flash && (
             <motion.circle
               cx={0}

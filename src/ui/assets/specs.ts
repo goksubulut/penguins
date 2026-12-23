@@ -69,6 +69,28 @@ export const ASSETS: AssetSpec[] = [
     priority: 'nice',
     note: 'puan ≥ +10',
   },
+  // Fok (seal) level: same poses, used instead of the penguin when that side is Fok.
+  ...(
+    [
+      ['red', ['idle', 'ready', 'slide', 'think', 'win', 'panic', 'smug', 'blink']],
+      ['blue', ['idle', 'ready', 'slide', 'win', 'panic', 'blink']],
+    ] as const
+  ).flatMap(([c, poses]) =>
+    poses.map((pose): AssetSpec => ({
+      key: `seal_${c}_${pose}`,
+      dir: 'characters',
+      size: [128, 128],
+      priority: 'nice',
+      note: 'fok, yoksa penguen çizilir',
+    })),
+  ),
+  ...(['blue', 'red'] as const).map((c): AssetSpec => ({
+    key: `seal_ghost_${c}`,
+    dir: 'characters',
+    size: [128, 128],
+    priority: 'nice',
+    note: 'fok hayaleti',
+  })),
   // 4.3 tiles
   { key: 'tile_ice_1', dir: 'tiles', size: [96, 96], priority: 'required', note: 'sağlam buz' },
   {

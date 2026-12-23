@@ -13,7 +13,8 @@ import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
 import { Modal } from '../components/Modal';
 import { Segmented } from '../components/Segmented';
-import type { Pose } from '../components/Penguin';
+import type { Pose, Species } from '../components/Penguin';
+import { characterUrl } from '../components/characterArt';
 import { assetUrl } from '../assets/manifest';
 import { LEVEL_TEXT, S } from '../strings';
 
@@ -29,6 +30,11 @@ export function GameScreen() {
   const lastMove = g.moves.at(-1) ?? null;
   const terminal = isTerminal(s);
   const hotseat = g.opponent === 'hotseat';
+  // The Fok level plays as a seal (red vs the player; either side in the arena).
+  const species: Record<Player, Species> = {
+    red: !hotseat && g.level === 'fok' ? 'seal' : 'penguin',
+    blue: g.opponent === 'arena' && g.prefs.blueLevel === 'fok' ? 'seal' : 'penguin',
+  };
   const arena = g.opponent === 'arena';
   const level = LEVELS[g.level];
   const melt = !!s.cracked;
@@ -143,7 +149,10 @@ export function GameScreen() {
           : s.toMove === 'blue'
             ? S.game.yourTurn
             : S.game.aiThinking;
-  const badge = assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
+  const badge =
+    species[s.toMove] === 'seal'
+      ? characterUrl(s.toMove, 'seal')
+      : assetUrl(s.toMove === 'blue' ? 'badge_turn_player' : 'badge_turn_ai');
 
   const totals = g.aiMoves.reduce(
     (a, r) => ({
@@ -284,6 +293,7 @@ export function GameScreen() {
             interactive={interactive}
             onMove={g.playMove}
             poses={{ blue: poseFor('blue'), red: poseFor('red') }}
+            species={species}
             sinking={phase === 'fall' || phase === 'modal' ? loser : null}
             bubble={shownBubble}
             showTerritory={g.prefs.territory}
@@ -307,7 +317,8 @@ export function GameScreen() {
               lastMove={null}
               interactive={null}
               poses={{ blue: 'idle', red: 'think' }}
-              overlay={<GhostMoves from={previewRoot} moves={preview} />}
+              species={species}
+              overlay={<GhostMoves from={previewRoot} moves={preview} species={species} />}
               ghostCracks={ghostCrackSet(previewRoot, preview)}
             />
           )}
