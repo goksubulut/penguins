@@ -40,7 +40,40 @@ interface BoardProps {
   topOverlay?: React.ReactNode;
   /** Tiles drawn with a faint ghost crack. */
   ghostCracks?: Set<number>;
+  /** Melt mode: the tile that melted last (animated once per `meltKey`). */
+  meltTile?: number | null;
+  meltKey?: number;
+  /** Extra classes on a tile (MCTS heat map, etc.). */
+  heat?: Map<number, number>;
   className?: string;
+}
+
+/** MCTS heat map: how many playouts went to this destination (share of the best move). */
+function HeatCell({ x, y, share }: { x: number; y: number; share: number }) {
+  return (
+    <g style={{ pointerEvents: 'none' }}>
+      <rect
+        x={x + 6}
+        y={y + 6}
+        width={TILE - 12}
+        height={TILE - 12}
+        rx={10}
+        fill="var(--team-red)"
+        opacity={0.12 + 0.5 * share}
+      />
+      <text
+        x={x + TILE / 2}
+        y={y + TILE - 12}
+        textAnchor="middle"
+        fontSize={15}
+        fontWeight={700}
+        fill="#fff"
+        style={{ paintOrder: 'stroke', stroke: 'rgba(11,46,69,0.6)', strokeWidth: 3 }}
+      >
+        {Math.round(share * 100)}
+      </text>
+    </g>
+  );
 }
 
 function variantFor(i: number): number {
@@ -107,9 +140,10 @@ export function Board(props: BoardProps) {
     for (let c = 0; c < n; c++) {
       const i = idx(r, c, n);
       const cracking = i === crackIdx;
+      const melting = i === props.meltTile;
       tiles.push(
         <g
-          key={cracking ? `${i}-${state.ply}` : i}
+          key={melting ? `${i}-m${props.meltKey}` : cracking ? `${i}-${state.ply}` : i}
           onMouseEnter={(e) => {
             setHover({ r, c });
             if (state.broken[i]) setTip({ x: e.clientX, y: e.clientY });
@@ -135,7 +169,12 @@ export function Board(props: BoardProps) {
             cracking={cracking}
             crackDelay={lastMove ? 60 : 0}
             ghostCrack={ghostCracks?.has(i)}
+            cracked={!!state.cracked?.[i]}
+            melting={melting}
           />
+          {props.heat?.has(i) && (
+            <HeatCell x={PAD + c * TILE} y={PAD + r * TILE} share={props.heat.get(i)!} />
+          )}
           {terr && terr.owner[i] !== 2 && (
             <motion.rect
               x={PAD + c * TILE + 4}

@@ -387,7 +387,7 @@ Tümü "kırmızının gözünden" puan verir. `my` = kırmızının hareket ala
 ### 7.5 Iterative deepening ve zaman limiti (slayt 22)
 
 - Derinlik 1, 2, 3… diye artan aramalar. Her tur bitince `progress` mesajı gönderilir.
-- Zaman dolunca mevcut tur yarıda kesilir ve **en son tamamlanan turun** hamlesi oynanır. Zaman kontrolü her 1.024 düğümde bir yapılır.
+- Zaman dolunca mevcut tur yarıda kesilir ve **en son tamamlanan turun** hamlesi oynanır. Zaman kontrolü her 64 düğümde bir yapılır (ilk sürümde 1.024'tü; E4 ile bir düğüm ~60 µs sürdüğü için süre 60–80 ms aşılıyordu).
 - Bir önceki turun en iyi hamlesi, sonraki turda ilk denenir (slayt 22'deki "evaluations to improve move ordering").
 - Kazanma ya da kaybetme kesinleşmişse (puan = ±WIN civarı) derinleştirme erken durur.
 
@@ -674,6 +674,8 @@ Raporun "Uygulanan algoritmalar" bölümü bu tablodan çıkar; sunumda da tek s
 | Breadth-first search | Searching | `ai/territory.ts` | Bölge haritası, E4'teki bölge terimi |
 
 **Bilerek kapsam dışı bırakılanlar (raporda kısaca belirtilebilir):** Quiescence search ve horizon effect (slayt 23–25; bu oyunda "taş alma" gibi değerlendirmeyi aniden değiştiren hamle yok), forward pruning ve ProbCut (26–27), MCTS (28–31), chance node'lu stochastic oyunlar (32–33; oyunda şans yok). Gelecek çalışma olarak: "İmparator'a alternatif bir MCTS seviyesi eklenip alpha-beta ile karşılaştırılabilir."
+
+> **Güncelleme (Aşama 11):** MCTS (🦭 Fok seviyesi) ve şanslı oyun (Erime modu + expectiminimax) eklendi; ayrıntılar `docs/TODO.md` Aşama 11 ve `docs/RAPOR.md` 3.7–3.8.
 
 ## 13. Oyun içi espri metinleri
 

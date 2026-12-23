@@ -2,7 +2,8 @@
 // all visualisations (Mind Panel, ghosts, Training Mode) read these events.
 import type { Move } from '../engine';
 
-export type NodeKind = 'MAX' | 'MIN';
+/** CHANCE = a chance node of expectiminimax (melt mode, slides 32–33). */
+export type NodeKind = 'MAX' | 'MIN' | 'CHANCE';
 export type TraceMode = 'off' | 'summary' | 'full';
 export type LeafReason = 'terminal' | 'cutoff' | 'tt';
 
@@ -16,6 +17,9 @@ export type TraceEvent =
       kind: NodeKind;
       alpha: number | null;
       beta: number | null;
+      /** Child of a chance node: the tile that melted and its probability. */
+      melt?: number;
+      p?: number;
     }
   | {
       type: 'leaf';
@@ -29,7 +33,7 @@ export type TraceEvent =
   | {
       type: 'prune';
       nodeId: number;
-      kind: NodeKind;
+      kind: 'MAX' | 'MIN';
       value: number;
       alpha: number;
       beta: number;

@@ -23,6 +23,15 @@ export interface GameState {
   readonly h2: number;
   /** Combined numeric hash, safe to use as a Map key. */
   readonly hash: number;
+  /**
+   * Melt mode (slides 32–33, stochastic games): tiles that are cracked and may melt.
+   * Absent in classic play. Never mutated after creation.
+   */
+  readonly cracked?: Uint8Array;
+  /** Melt mode: a chance event (one cracked tile melts) happens before `toMove` plays. */
+  readonly meltPending?: boolean;
+  /** Melt mode: a penguin whose tile melted under it. It sank and lost. */
+  readonly sunk?: Player;
 }
 
 export interface Move {

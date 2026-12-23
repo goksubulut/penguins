@@ -25,7 +25,26 @@ export const LEVEL_TEXT: Record<
     algo: 'Alpha-beta + iterative deepening, 1,5 sn',
     blurb: 'Süresi bitene kadar derinleşir, hesapladığını unutmaz. Kolay kolay kaybetmez.',
   },
+  fok: {
+    name: 'Fok',
+    emoji: '🦭',
+    algo: 'Monte Carlo tree search (UCT), 1,5 sn',
+    blurb:
+      'Puan hesaplamaz. Binlerce oyunu sonuna kadar rastgele oynar, en çok kazandıran hamleyi seçer.',
+  },
 };
+
+/** Melt mode: every level except Fok switches to expectiminimax (slides 32–33). */
+export const LEVEL_MELT_ALGO: Record<LevelId, string> = {
+  yavru: 'Expectiminimax, 2 hamle derinlik',
+  penguen: 'Expectiminimax + alpha-beta, 4 hamle',
+  imparator: 'Expectiminimax + iterative deepening, 1,5 sn',
+  fok: 'MCTS (UCT), erimeyi zarla örnekler',
+};
+
+/** Rough chance that red wins, from an expectiminimax value (a mix of ±WIN and small evals). */
+export const winChance = (v: number, win = 10_000): number =>
+  Math.max(0, Math.min(1, (v / win + 1) / 2));
 
 export const S = {
   menu: {
@@ -43,6 +62,18 @@ export const S = {
     training: 'Eğitim Modu',
     howto: 'Nasıl Oynanır',
     hotseat: 'İki kişilik (test)',
+    mode: 'Mod',
+    modes: { classic: 'Klasik', melt: 'Erime 🎲' },
+    modeHint: {
+      classic: 'Şans yok: her şey iki penguenin hamlelerine bağlı.',
+      melt: 'Çatlak karolar her tur sonunda rastgele erir. Üstünde duran batar!',
+    },
+    size: 'Tahta',
+    arena: 'AI vs AI',
+    arenaHint: 'İki yapay zekâyı birbirine karşı oynat, sen izle.',
+    arenaBlue: 'Mavi',
+    arenaRed: 'Kırmızı',
+    watch: 'İzle',
   },
   howto: {
     title: 'Nasıl Oynanır',
@@ -51,6 +82,7 @@ export const S = {
       'Kalktığın karo çatlar ve bir daha kullanılamaz.',
       'Sırası geldiğinde hamlesi kalmayan penguen suya düşer!',
     ],
+    melt: 'Erime modu: 💧 işaretli çatlak karolardan biri her tur sonunda (iki hamlede bir) rastgele erir. Hepsinin ihtimali eşit. Eriyen karonun üstündeki penguen batar ve kaybeder.',
     close: 'Anladım',
   },
   game: {
@@ -67,6 +99,12 @@ export const S = {
     ghostSpeed: 'Hayalet hızı',
     speeds: { slow: 'Yavaş', normal: 'Normal', fast: 'Hızlı' },
     territory: 'Bölge haritası',
+    melting: 'Buz eriyor… 🎲',
+    melted: (tile: string) => `${tile} eridi!`,
+    cracksLeft: (n: number) => `💧 ${n} çatlak`,
+    arenaTurn: (who: string) => `${who} düşünüyor…`,
+    arenaScore: 'Skor',
+    heat: 'MCTS ısı haritası',
   },
   mind: {
     title: 'AI Zihin Paneli',
@@ -90,6 +128,18 @@ export const S = {
       `İlk iki seviyede ${shown} budanmış dal var (bütün aramada ${total.toLocaleString('tr-TR')})`,
     treeTT: 'hafızadan',
     sameValue: (p: number) => `Aynı puan, %${p} daha az düşünerek`,
+    chanceNodes: (n: string) => `${n} şans düğümünün ortalamasını aldım 🎲`,
+    meltOutcome: (tile: string, p: number) => `${tile} erir · %${Math.round(p * 100)}`,
+    treeChance: 'Daire = şans düğümü. Değeri, olası erimelerin ihtimalle ağırlıklı ortalaması.',
+    treeAverage: 'ortalama',
+    winChance: 'Kazanma ihtimalim',
+    expectNote: 'Expectiminimax: puan, zarın her sonucunun ortalamasıdır.',
+    playouts: (n: string) => `${n} oyunu sonuna kadar oynadım`,
+    mctsNodes: (n: string) => `${n} düğümlük ağaç`,
+    mctsDepth: (n: string) => `${n} hamle derine indim`,
+    mctsTitle: 'En çok denenen hamleler',
+    mctsHint: 'Çubuk = o hamleden başlayan oyun sayısı (N). Yüzde = kazandığım oranı (U/N).',
+    mctsPick: 'En çok denenen hamleyi oynarım (slayt 31).',
     comment: (v: number, decisive: boolean) =>
       decisive
         ? v > 0
@@ -111,6 +161,9 @@ export const S = {
     totalPruned: 'Budanan dal',
     maxDepth: 'En derin seviye',
     again: 'Tekrar Oyna',
+    nextGame: 'Sonraki Oyun',
+    arenaWins: (name: string) => `${name} kazandı!`,
+    sank: 'Çatlak buz eridi, penguen battı! 🌊',
     changeLevel: 'Seviye Değiştir',
   },
   training: {

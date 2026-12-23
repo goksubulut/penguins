@@ -16,9 +16,23 @@ interface TileProps {
   crackDelay?: number;
   /** Faint "ghost" crack (ghost penguin layer). */
   ghostCrack?: boolean;
+  /** Melt mode: the tile is cracked and may melt at the end of a round. */
+  cracked?: boolean;
+  /** Melt mode: this tile melted just now (a slower, watery crack). */
+  melting?: boolean;
 }
 
-export function Tile({ x, y, broken, variant, cracking, crackDelay = 0, ghostCrack }: TileProps) {
+export function Tile({
+  x,
+  y,
+  broken,
+  variant,
+  cracking,
+  crackDelay = 0,
+  ghostCrack,
+  cracked,
+  melting,
+}: TileProps) {
   const ice = assetUrl(`tile_ice_${variant}`) ?? assetUrl('tile_ice_1');
   const hole = assetUrl('tile_hole');
   const intact = ice ? (
@@ -63,7 +77,9 @@ export function Tile({ x, y, broken, variant, cracking, crackDelay = 0, ghostCra
   return (
     <g transform={`translate(${x},${y})`}>
       {broken ? (
-        cracking ? (
+        melting ? (
+          <MeltThenHole intact={intact} hole={holeEl} />
+        ) : cracking ? (
           <CrackThenHole intact={intact} hole={holeEl} delay={crackDelay} />
         ) : (
           holeEl
@@ -71,6 +87,7 @@ export function Tile({ x, y, broken, variant, cracking, crackDelay = 0, ghostCra
       ) : (
         intact
       )}
+      {cracked && !broken && <CrackedMark />}
       {ghostCrack && !broken && (
         <path
           d="M20,30 L45,48 L38,62 L70,74 M45,48 L66,26"
@@ -85,6 +102,53 @@ export function Tile({ x, y, broken, variant, cracking, crackDelay = 0, ghostCra
 }
 
 const CRACK_MS = 300;
+
+/** Melt mode: a cracked tile — jagged cracks and a thin layer of water. */
+function CrackedMark() {
+  return (
+    <g style={{ pointerEvents: 'none' }}>
+      <rect
+        x={6}
+        y={6}
+        width={TILE - 12}
+        height={TILE - 12}
+        rx={10}
+        fill="var(--sea-700)"
+        opacity={0.16}
+      />
+      <path
+        d="M14,26 L34,40 L30,54 L50,60 L60,82 M34,40 L56,30 L62,14 M50,60 L74,52 L86,60"
+        stroke="var(--sea-900)"
+        strokeWidth={3.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        opacity={0.7}
+      />
+      <text x={TILE - 14} y={24} textAnchor="middle" fontSize={16} aria-hidden>
+        💧
+      </text>
+    </g>
+  );
+}
+
+/** Melt mode: the cracked ice shrinks and sinks into the water. */
+function MeltThenHole({ intact, hole }: { intact: ReactNode; hole: ReactNode }) {
+  return (
+    <g>
+      {hole}
+      <motion.g
+        initial={{ opacity: 1, scale: 1 }}
+        animate={{ opacity: [1, 1, 0], scale: [1, 0.92, 0.5] }}
+        transition={{ duration: 0.9, ease: 'easeIn', times: [0, 0.4, 1] }}
+        style={{ transformOrigin: 'center', transformBox: 'fill-box' }}
+      >
+        {intact}
+        <CrackedMark />
+      </motion.g>
+    </g>
+  );
+}
 
 function CrackThenHole({
   intact,

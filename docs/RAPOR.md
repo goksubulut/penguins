@@ -15,8 +15,18 @@ Sırası geldiğinde hiç yasal hamlesi olmayan penguen suya düşer ve kaybeder
 kırıldığı için oyun en fazla N² − 2 hamlede biter ve beraberlik yoktur.
 
 Oyun iki kişilik, sıfır toplamlı, deterministik ve tam bilgili bir oyundur. Bu yüzden derste
-anlatılan minimax ve alpha-beta doğrudan uygulanabilir. Şans ve gizli bilgi olmadığı için
-expectiminimax ya da MCTS gerekmez.
+anlatılan minimax ve alpha-beta doğrudan uygulanabilir.
+
+Projenin ikinci aşamasında oyuna derste anlatılan iki yaklaşım daha eklendi:
+
+- **Erime modu (şanslı oyun, slayt 32–33):** Başta tahtada simetrik dağılmış birkaç **çatlak karo**
+  vardır (7×7'de 8 tane) ve iki oyuncu da görür. Her tur sonunda (hamle sayısı çift olunca) bir
+  şans olayı olur: kalan çatlak karolardan biri **eşit ihtimalle** erir. Eriyen karonun üstünde
+  duran penguen batar ve kaybeder. Oyun artık deterministik değildir; AI **expectiminimax** oynar.
+- **Fok seviyesi (slayt 28–31):** Değerlendirme fonksiyonu kullanmayan, **Monte Carlo tree
+  search (UCT)** ile oynayan bir rakip. Hem klasik hem Erime modunda oynar.
+- Ayrıca tahta boyutu seçilebilir (6×6–9×9) ve iki AI birbirine karşı oynatılabilir (**AI vs AI
+  arenası**).
 
 ## 2. Oyun tanımı (slayt 4)
 
@@ -51,6 +61,8 @@ Bakış açısı: **MAX = AI (kırmızı), MIN = oyuncu (mavi)**. Tüm puanlar k
 | Cutting off search (IS-CUTOFF, depth limit)                      | 22        | `src/ai/context.ts` (`isCutoff`), `minimax.ts`, `alphabeta.ts` | Seviyelerin derinlik ayarı                                   |
 | Iterative deepening + zaman limiti                               | 22        | `src/ai/iterative.ts`                                          | İmparator, "N hamle ileriyi gördüm" sayacı                   |
 | Breadth-first search                                             | Searching | `src/ai/territory.ts`                                          | Bölge haritası, E4'teki bölge terimi                         |
+| Monte Carlo tree search, UCT / UCB1, playout policy              | 28–31     | `src/ai/mcts.ts`                                               | Fok seviyesi, "en çok denenen hamleler", MCTS ısı haritası   |
+| Stochastic games, chance nodes, EXPECTIMINIMAX                   | 32–33     | `src/engine/melt.ts`, `src/ai/expectiminimax.ts`               | Erime modu, ağaçta daire şeklindeki şans düğümleri           |
 
 Fonksiyonların başında hangi slayta karşılık geldiklerini söyleyen yorumlar vardır (örn.
 `// Slides 10–13: ALPHA-BETA-SEARCH`).
@@ -84,7 +96,7 @@ aramalarda görünmez; asıl katkısı iterative deepening turları arasında en
 
 ### 3.5 Iterative deepening ve zaman limiti (slayt 22)
 
-Derinlik 1, 2, 3… diye artan aramalar; zaman her 1.024 düğümde kontrol edilir. Süre dolunca yarım
+Derinlik 1, 2, 3… diye artan aramalar; zaman her 64 düğümde kontrol edilir. Süre dolunca yarım
 kalan tur atılır ve **son tamamlanan turun** hamlesi oynanır. Kazanç/kayıp kesinleşince derinleştirme
 erken durur.
 
@@ -100,13 +112,67 @@ erken durur.
 `my`/`opp`: kırmızının ve mavinin yasal hedef karo sayısı. **Bölge**: iki penguenden de birer BFS
 yapılır (bir adım = bir kayma hamlesi); bir karo, oraya daha az hamlede ulaşan penguenindir.
 
-### 3.7 Seviyeler
+### 3.7 Monte Carlo tree search (slayt 28–31)
+
+`mcts(state, options)` her iterasyonda slayt 29'daki dört adımı yapar:
+
+1. **Selection:** kökten aşağı, her düğümde UCB1 değeri en yüksek çocuk seçilir (slayt 30):
+   `UCB1(n) = U(n)/N(n) + C·√(ln N(parent) / N(n))`, `C = √2`.
+2. **Expansion:** denenmemiş bir hamle yeni çocuk olarak eklenir.
+3. **Simulation:** oyun sonuna kadar oynanır. Playout politikası: rastgele 3 hamle çekilir, rakibe en az
+   hamle bırakanı oynanır (ucuz bir "heavy playout"; tamamen rastgele playout da `playout: 'random'`
+   ile seçilebilir).
+4. **Back-propagation:** yol üzerindeki her düğümde `N` bir artar; hamleyi yapan oyuncu kazandıysa `U`
+   da artar.
+
+Süre (1,5 sn) bitince **en çok denenen** kök hamlesi oynanır (slayt 31). Değerlendirme fonksiyonu
+ve derinlik sınırı yoktur; AI'ın tek bilgisi oyunun kurallarıdır. Tarayıcıda 1,5 saniyede yaklaşık
+20.000–40.000 simülasyon yapılır. Zihin Paneli kökün çocuklarını `N` (çubuk) ve `U/N` (kazanma oranı)
+ile gösterir; "MCTS ısı haritası" her hedef karoya giden simülasyonların payını tahtaya çizer.
+
+Erime modunda ağaç **open-loop**'tur: şans olayı ağaçta düğüm olarak tutulmaz, her iterasyon aşağı
+inerken zarı yeniden atar. Bu yüzden bir düğümün istatistikleri yoluna çıkabilecek bütün erimelerin
+ortalamasıdır; bir erime bir hamleyi imkânsız kılabildiği için her ziyarette yasallık kontrol edilir.
+
+### 3.8 Şanslı oyun: Erime modu ve expectiminimax (slayt 32–33)
+
+Motor (`src/engine/melt.ts`) slayt 4'teki tanımı şans düğümleriyle genişletir:
+
+| Kavram             | Kodda                   | Açıklama                                                                         |
+| ------------------ | ----------------------- | -------------------------------------------------------------------------------- |
+| S0                 | `initialMeltState`      | Klasik başlangıç + `crackCount(N)` çatlak karo (nokta simetrik, köşelerden uzak) |
+| Şans düğümü        | `state.meltPending`     | Hamle sayısı çift olunca `RESULT` bu bayrağı açar                                |
+| Sonuçlar ve P(r)   | `meltOutcomes(s)`       | Kalan her çatlak karo, olasılık `1/k`                                            |
+| RESULT(s, r)       | `applyMelt(s, tile)`    | Karo kırılır; üstünde penguen varsa `sunk` olur                                  |
+| IS-TERMINAL, UTIL. | `isTerminal`, `utility` | Batan penguen kaybeder; bekleyen şans olayı varken durum terminal değildir       |
+
+`expectiminimax.ts` slayt 32'deki tanımın birebir karşılığıdır: MAX düğümünde en büyük, MIN
+düğümünde en küçük, **CHANCE** düğümünde çocukların olasılıkla ağırlıklı ortalaması alınır. MAX ve
+MIN düğümleri arasında alpha-beta budaması sürer; ama bir şans düğümünün değeri için her sonucun
+**tam** değeri gerekir, bu yüzden her sonuç `(−∞, +∞)` penceresiyle aranır ve budama şans
+düğümünden geçmez. Derinlik sınırı yalnızca MAX/MIN hamlelerini sayar. Erime modunda Yavru (derinlik
+2), Penguen (4) ve İmparator (iterative deepening, 1,5 sn) aynı arama ile oynar; sabit derinlikli
+seviyelere geniş şans ağaçlarında donmamaları için 2,5 sn üst sınır konmuştur. Transposition table
+bu modda kullanılmaz.
+
+Testte (`tests/melt.test.ts`) budamalı expectiminimax'ın değeri, budamasız literal bir
+EXPECTIMINIMAX uygulamasıyla 15 rastgele pozisyonda ve 1–3 derinlikte birebir karşılaştırılır.
+
+Zihin Panelindeki ağaçta şans düğümleri **daire** olarak çizilir (AIMA gösterimi); altındaki her
+dal "E4 erir · %14" gibi eriyen karoyu ve ihtimalini gösterir. Örneğin çatlak bir karoya kayan bir
+hamlenin değeri yaklaşık `−10.000 / 7 ≈ −1.429` çıkar: 7 erimeden birinde AI batar. Minimax bu riski
+"en kötü durum" diye görüp hamleyi tamamen reddederdi; expectiminimax riski ihtimaliyle tartar.
+
+### 3.9 Seviyeler
 
 | Seviye       | Algoritma                        | Derinlik / süre | Eval | Ekstralar                                                 |
 | ------------ | -------------------------------- | --------------- | ---- | --------------------------------------------------------- |
 | 🐣 Yavru     | Minimax                          | 2               | E1   | Eşit iyi hamlelerden tohumlu rastgele seçim; Geri Al açık |
 | 🐧 Penguen   | Alpha-beta                       | 4               | E1   | —                                                         |
+| 🦭 Fok       | MCTS (UCT)                       | 1,5 sn          | —    | Değerlendirme fonksiyonu yok                              |
 | 👑 İmparator | Alpha-beta + iterative deepening | 1,5 sn          | E4   | Move ordering + transposition table                       |
+
+Erime modunda Fok dışındaki seviyeler expectiminimax'a geçer (bkz. 3.8).
 
 AI bir Web Worker'da çalışır; düşünürken arayüz donmaz.
 
@@ -171,6 +237,30 @@ denemenin gürültüsünü gösterir (bu örneklemde ±%12 civarı). Bölge teri
 örneklemle ayırt edilemez. Bu yüzden İmparator'da planın başlangıç değerleri **w1 = 1, w2 = 0,5**
 korundu. Daha kesin bir sonuç için oyun sayısını artırmak gerekir (`npm run tune 100`).
 
+### 4.4 AI vs AI: MCTS ile alpha-beta (`npm run arena`)
+
+Her eşleşmede 10 oyun; iki taraf da oyunların yarısına başlar, süre limitli seviyeler 1,5 sn düşünür.
+Erime modunda zarlar oyun başına sabit tohumla atılır. Sonuçlar `docs/arena.csv` dosyasında.
+
+| Eşleşme                   | Mod    | Tahta | Sonuç | Ortalama hamle |
+| ------------------------- | ------ | ----- | ----- | -------------- |
+| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1 | 35,6           |
+| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3 | 27,7           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9 | 32,4           |
+| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 3 – 7 | 31,8           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 1 – 9 | 58,0           |
+| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1 | 27,4           |
+
+- **Fok, Penguen'i iki modda da yener.** 4 hamle derinliğe sabitlenmiş alpha-beta, kendi ufkunun
+  ötesini hiç göremez; MCTS ise her simülasyonda oyunu sonuna kadar oynar.
+- **İmparator, Fok'u yener.** İyi bir değerlendirme fonksiyonu (E4, bölge BFS'i) ile yapılan derin
+  alpha-beta araması, bu tahta boyutunda rastgele simülasyonlardan daha güvenilir bir bilgi.
+- **Büyük tahta sonucu değiştirmez.** 9×9'da oyun neredeyse iki kat uzar (58 hamle), sonuç yine
+  1 – 9.
+- **Şans farkı küçültür.** Erime modunda Fok İmparator'a karşı daha çok kazanır (10 oyunluk küçük
+  bir örneklem, eğilim olarak okunmalı). Zar iki tarafın da hesabını bozar; expectiminimax şans
+  düğümleri yüzünden aynı sürede daha sığ arar, MCTS ise şansı simülasyonlarında doğal olarak örnekler.
+
 ## 5. AI'ın düşüncesini görünür yapan katmanlar
 
 Arama algoritmaları görselleştirme yapmaz; sadece bir **trace** (olay kaydı: `enter`, `leaf`,
@@ -202,7 +292,7 @@ pozisyonunda sıralamasız alpha-beta hiç budayamaz; "Move ordering" açılınc
 
 ## 6. Test
 
-`npm test`: 54 Vitest testi.
+`npm test`: 65 Vitest testi.
 
 - **Motor:** başlangıçta 17 yasal hamle, engeller, `result`'ın eski durumu değiştirmemesi, terminal ve
   utility, hash tutarlılığı, 1.000 rastgele oyunun N² − 2 hamle içinde bitmesi.
@@ -211,12 +301,15 @@ pozisyonunda sıralamasız alpha-beta hiç budayamaz; "Move ordering" açılınc
   panel sayıları = benchmark sayıları.
 - **Ağaç, hayaletler, Eğitim Modu:** yeşil yol = oynanan hamle; hayalet dizileri trace'te var ve yasal;
   slayt 11'de budama C'de; geri adım = yeniden hesaplama; her pozisyonda minimax ≥ alpha-beta.
+- **Erime modu ve MCTS:** çatlakların simetrik yerleşimi, her tur sonunda şans olayı, batan penguenin
+  kaybetmesi; budamalı expectiminimax = literal EXPECTIMINIMAX (15 pozisyon × 3 derinlik); şanssız
+  pozisyonda expectiminimax = alpha-beta; kesin erimede çatlak karoya basmama; MCTS'in tek hamlede
+  kazanmayı bulması ve iki modda da yasal hamle döndürmesi.
 
 Arayüz Playwright ile 1280×720, 1366×768 ve 1920×1080'de Chromium'da denendi.
 
 ## 7. Kapsam dışı bırakılanlar
 
 Quiescence search ve horizon effect (slayt 23–25): bu oyunda "taş alma" gibi değerlendirmeyi aniden
-değiştiren hamle yok. Forward pruning ve ProbCut (26–27), MCTS (28–31), chance node'lu stokastik
-oyunlar (32–33; oyunda şans yok). Gelecek çalışma: İmparator'a alternatif bir MCTS seviyesi eklenip
-alpha-beta ile karşılaştırılabilir.
+değiştiren hamle yok. Forward pruning ve ProbCut (26–27). İlk sürümde kapsam dışı bırakılan MCTS
+(28–31) ve şanslı oyunlar (32–33) ikinci aşamada eklendi (bkz. 3.7, 3.8 ve 4.4).

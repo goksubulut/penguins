@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { sameMove } from '../../ai/ordering';
 import type { TraceEvent } from '../../ai/trace';
 import { buildTree, countSkipped, type TreeNode } from '../../ai/tree';
-import { coordName, WIN, type Move } from '../../engine';
+import { coordName, WIN, type Coord, type Move } from '../../engine';
+import type { NodeKind } from '../../ai/trace';
 import { assetUrl } from '../assets/manifest';
 import { S } from '../strings';
 
@@ -28,6 +29,12 @@ const fmtValue = (v: number | null): string => {
 };
 const fmtAB = (v: number | null) => (v === null ? '' : fmtValue(v).replace('+', ''));
 const moveName = (m: Move | null) => (m ? `${coordName(m.from)}→${coordName(m.to)}` : '');
+/** Label of a tree node: its move, or for a chance outcome the tile that melted. */
+const nodeName = (n: TreeNode, size: number) =>
+  n.melt !== null
+    ? S.mind.meltOutcome(coordName(tileCoord(n.melt, size)), n.p ?? 0)
+    : moveName(n.move);
+const tileCoord = (i: number, size: number): Coord => ({ r: Math.floor(i / size), c: i % size });
 
 type Row =
   | { type: 'node'; node: TreeNode }
@@ -39,10 +46,12 @@ interface Props {
   /** The move the AI actually played (green path). */
   played: Move | null;
   totalPruned: number;
+  /** Board size, to name the tiles of chance outcomes. */
+  size: number;
   onPreview: (moves: Move[] | null) => void;
 }
 
-export function TreeView({ trace, played, totalPruned, onPreview }: Props) {
+export function TreeView({ trace, played, totalPruned, size, onPreview }: Props) {
   const [{ root, steps }] = useState(() => buildTree(trace));
   const [selected, setSelected] = useState<number | null>(
     () => root?.children.find((c) => sameMove(c.move, played))?.id ?? null,
@@ -126,6 +135,7 @@ export function TreeView({ trace, played, totalPruned, onPreview }: Props) {
           <RowView
             key={rowKey(r, i)}
             row={r}
+            size={size}
             x={X1}
             y={y1(i)}
             delay={r.type === 'node' ? delay(r.node.order) : REVEAL_S}
@@ -153,6 +163,7 @@ export function TreeView({ trace, played, totalPruned, onPreview }: Props) {
           <RowView
             key={`2-${rowKey(r, i)}`}
             row={r}
+            size={size}
             x={X2}
             y={y1(i)}
             delay={
@@ -170,7 +181,8 @@ export function TreeView({ trace, played, totalPruned, onPreview }: Props) {
             onEnter={() => {
               if (r.type === 'more' || !sel) return;
               if (r.type === 'node') setHover(r.node.id);
-              onPreview([sel.move!, r.type === 'node' ? r.node.move! : r.move]);
+              const second = r.type === 'node' ? r.node.move : r.move;
+              onPreview(second ? [sel.move!, second] : [sel.move!]);
             }}
             onLeave={() => {
               setHover(null);
@@ -180,10 +192,13 @@ export function TreeView({ trace, played, totalPruned, onPreview }: Props) {
         ))}
       </svg>
       <p className="tree-note muted">{S.mind.treeHint}</p>
+      {hasChance(root) && <p className="tree-note muted">◯ {S.mind.treeChance}</p>}
       <p className="tree-note muted">✂️ {S.mind.treePruned(countSkipped(root, 1), totalPruned)}</p>
     </div>
   );
 }
+
+const hasChance = (n: TreeNode): boolean => n.kind === 'CHANCE' || n.children.some(hasChance);
 
 function limit(rows: Row[], open: boolean): Row[] {
   if (open || rows.length <= MAX_ROWS) return rows;
@@ -228,7 +243,7 @@ function Edge(props: {
 function NodeGlyph(props: {
   x: number;
   y: number;
-  kind: 'MAX' | 'MIN';
+  kind: NodeKind;
   leaf: boolean;
   active: boolean;
   best?: boolean;
@@ -241,7 +256,9 @@ function NodeGlyph(props: {
       ? 'var(--accent)'
       : kind === 'MAX'
         ? 'var(--team-red)'
-        : 'var(--team-blue)';
+        : kind === 'CHANCE'
+          ? 'var(--ink-500, #5b6b7a)'
+          : 'var(--team-blue)';
   const sw = active ? 4 : 2.5;
   const fill = pruned ? 'none' : '#fff';
   const dash = pruned ? '3 3' : undefined;
@@ -259,6 +276,9 @@ function NodeGlyph(props: {
         strokeDasharray={dash}
       />
     );
+  // Slide 32: chance nodes are circles.
+  if (kind === 'CHANCE')
+    return <circle cx={x} cy={y} r={11} fill={fill} stroke={stroke} strokeWidth={sw} />;
   // MAX △ (AI's turn), MIN ▽ (player's turn)
   const pts =
     kind === 'MAX'
@@ -278,6 +298,7 @@ function NodeGlyph(props: {
 
 function RowView(props: {
   row: Row;
+  size: number;
   x: number;
   y: number;
   delay: number;
@@ -351,14 +372,16 @@ function RowView(props: {
       )}
       <NodeGlyph x={x} y={y} kind={n.kind} leaf={leaf} active={hovered} best={best} />
       <text x={x + 18} y={y - 1} className={`tree-label${best ? ' best' : ''}`}>
-        {moveName(n.move)}
+        {nodeName(n, props.size)}
       </text>
       <text x={x + 18} y={y + 12} className="tree-ab">
         {n.reason === 'tt'
           ? S.mind.treeTT
-          : n.alpha !== null
-            ? `α=${fmtAB(n.alpha)} β=${fmtAB(n.beta)}`
-            : ''}
+          : n.kind === 'CHANCE'
+            ? S.mind.treeAverage
+            : n.alpha !== null
+              ? `α=${fmtAB(n.alpha)} β=${fmtAB(n.beta)}`
+              : ''}
       </text>
       <text x={x + 128} y={y + 5} textAnchor="end" className={`tree-value${best ? ' best' : ''}`}>
         {fmtValue(n.value)}
