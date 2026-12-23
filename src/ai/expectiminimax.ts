@@ -37,6 +37,11 @@ export interface ExpectiOptions {
    * (not alpha-beta bounds). Needed for Yavru's random choice among equally good moves.
    */
   exactRoot?: boolean;
+  /**
+   * How a chance node combines its outcomes: 'average' (expectiminimax, the default), or
+   * 'min' / 'max' = the melts always go against / for red (used to prove a certain result).
+   */
+  chance?: 'average' | 'min' | 'max';
   stats?: SearchStats;
   trace?: Trace;
   deadline?: number | null;
@@ -46,6 +51,7 @@ class ExpectiContext extends SearchContext {
   ordering = false;
   rootFirst: Move | null = null;
   exactRoot = false;
+  chance: 'average' | 'min' | 'max' = 'average';
 }
 
 export function expectiminimax(s: GameState, o: ExpectiOptions): RootResult {
@@ -59,6 +65,7 @@ export function expectiminimax(s: GameState, o: ExpectiOptions): RootResult {
   ctx.ordering = !!o.ordering;
   ctx.rootFirst = o.rootFirst ?? null;
   ctx.exactRoot = !!o.exactRoot;
+  ctx.chance = o.chance ?? 'average';
   const rootChildren: RootResult['rootChildren'] = [];
   const value = node(ctx, s, 0, 0, -Infinity, Infinity, -1, null, null, rootChildren);
   ctx.stats.depth = Math.max(ctx.stats.depth, o.depth);
@@ -109,7 +116,8 @@ function node(
   if (chance) {
     // Slide 32: the value of a chance node is the probability-weighted average.
     ctx.stats.chanceNodes++;
-    let v = 0;
+    const mode = ctx.chance;
+    let v = mode === 'average' ? 0 : mode === 'min' ? Infinity : -Infinity;
     for (const o of meltOutcomes(s)) {
       const cv = node(
         ctx,
@@ -123,7 +131,8 @@ function node(
         o,
         null,
       );
-      v += o.p * cv;
+      if (mode === 'average') v += o.p * cv;
+      else v = mode === 'min' ? Math.min(v, cv) : Math.max(v, cv);
     }
     ctx.trace.emit({ type: 'exit', nodeId: id, value: v, bestMove: null }, depth);
     return v;
@@ -228,11 +237,28 @@ export function expectiDeepening(
         deadline: d === 1 ? null : deadline,
       });
       o.stats.depth = d;
-      last = { ...res, trace };
+      last = { ...res, trace, certain: false };
       prevBest = res.move;
       o.onProgress?.(d, res, o.stats);
-      // Only a CERTAIN result stops early: an average of wins and losses can still change.
-      if (Math.abs(res.value) > WIN - 500) break;
+      // Only a CERTAIN result stops early. A value near ±WIN is not proof: nested melt
+      // chances can average a 99 % win past any threshold. So check it: search the same
+      // depth again with every melt going the worst way for the side that seems to win.
+      if (Math.abs(res.value) > WIN / 2) {
+        const red = res.value > 0;
+        const check = expectiminimax(s, {
+          depth: d,
+          evaluator: o.evaluator,
+          ordering: o.ordering,
+          chance: red ? 'min' : 'max',
+          stats: o.stats,
+          trace: new Trace('off'),
+          deadline: d === 1 ? null : deadline,
+        });
+        if (red ? check.value > WIN / 2 : check.value < -WIN / 2) {
+          last.certain = true;
+          break;
+        }
+      }
     } catch (e) {
       if (e instanceof Timeout) break;
       throw e;

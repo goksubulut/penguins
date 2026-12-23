@@ -435,8 +435,10 @@ EXPECTIMINIMAX(s) =
   `(−∞, +∞)` penceresiyle aranır (`:107–118`); budama şans düğümünü geçmez.
 - Derinlik sınırı yalnız MAX/MIN hamlelerini sayar (`isCutoff(plies)`, `:125`); şans düğümleri
   "bedava"dır.
-- Erken durma yalnız **kesin** sonuçta olur (`|v| > WIN − 500`, `:220`): kazanç ve kayıpların
-  ortalaması daha derinde değişebilir.
+- Erken durma yalnız **kesin** sonuçta olur. Değer ±WIN/2'yi geçince aynı derinlik bir kez
+  daha aranır, bu sefer her erime kazanıyor görünen tarafın aleyhine sayılır; o da kazanç
+  diyorsa sonuç kesindir (`certain`). Yalnız bir eşiğe bakmak yetmez: iç içe şansla %99'luk bir
+  kazanç da WIN'e çok yaklaşır.
 - Bu modda transposition table kullanılmaz.
 
 **Neden Erime modu için gerekli?** Erime modunda bir hamlenin sonucu zara bağlıdır. Minimax zarı da
@@ -640,7 +642,7 @@ penguins/
 │   ├── training/      Eğitim Modu: hazır pozisyonlar, tam trace ile çalıştırma, Türkçe açıklama, ağaç yerleşimi
 │   └── ui/            App, screens/ (Menü, Oyun, Eğitim), components/ (Board, MindPanel, TreeView, Penguin…),
 │                      assets/ (manifest), theme.ts, styles.css, strings.ts (bütün metinler)
-├── tests/             Vitest testleri (6 dosya, 65 test)
+├── tests/             Vitest testleri (8 dosya, 80 test)
 ├── scripts/           bench, selfplay, arena, tune, charts, assets, import_assets.py
 ├── public/assets/     oyunun kullandığı WebP/SVG dosyaları, theme.json
 ├── design/originals/  tasarımcının ham dosyaları (oyuna dahil edilmez)
@@ -700,7 +702,7 @@ sonuç store'a döner → panel, ağaç ve hayaletler trace'ten çizilir → ham
 | `npm run charts`                                                         | Rapor grafiklerini üretir → `docs/charts/*.svg`                                                    |
 | `npm run assets`                                                         | Hangi tasarım dosyaları geldi, hangileri hâlâ placeholder                                          |
 
-### 6.2 Testler (`npm test`: 6 dosya, **65 test**, hepsi geçiyor)
+### 6.2 Testler (`npm test`: 8 dosya, **80 test**, hepsi geçiyor)
 
 | Dosya                    | Test | Neyi doğrular                                                                                                                                                                                                                                                                             |
 | ------------------------ | ---: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -710,6 +712,8 @@ sonuç store'a döner → panel, ağaç ve hayaletler trace'ten çizilir → ham
 | `tests/training.test.ts` |   14 | Eğitim pozisyonları; "Slayt 11"de budamanın C'de olması; "Kötü sıralama"da sıralamasız budama olmaması; her pozisyon/derinlikte minimax ≥ alpha-beta ve her olayın açıklanması; geri adım = yeniden hesaplama                                                                             |
 | `tests/tree.test.ts`     |    2 | Ağaçtaki yeşil yol = oynanan hamle (Penguen ve İmparator)                                                                                                                                                                                                                                 |
 | `tests/ghosts.test.ts`   |    1 | Her hayalet dizisi trace'te gerçekten var ve yasal                                                                                                                                                                                                                                        |
+| `tests/debug.test.ts`    |   11 | `docs/DEBUG_RAPORU.md`'deki hataların regresyon testleri; fuzz: rastgele oyunlarda hash/swap/bitiş değişmezleri, alpha-beta ve ID = minimax, expectiminimax = tanım                                                                                                                       |
+| `tests/certain.test.ts`  |    4 | Expectiminimax'ta "kesin sonuç" tanımı (en kötü erimede de kazanç); worker hatasında yedek hamle oynanması                                                                                                                                                                                |
 
 CI (`.github/workflows/deploy.yml`) her push ve PR'da `npm ci → npm run lint → npm test → npm run
 build` çalıştırır; `main` dalında `dist/` GitHub Pages'e yüklenir. Yani testleri geçmeyen bir

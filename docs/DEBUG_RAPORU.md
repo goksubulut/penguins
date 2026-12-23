@@ -36,6 +36,8 @@ bölümdedir. Satır numaraları düzeltmeden önceki koda (`888d61d`) göredir.
 | 7   | Düşük | UI (undo)         | Geri Al'dan sonra Zihin Paneli geri alınmış hamlenin aramasını gösteriyor            | Düzeltildi, test eklendi          |
 | 8   | Düşük | Store (tercih)    | localStorage'daki tercihler doğrulanmıyor, geçersiz seviye AI'ı kilitliyor           | Düzeltildi, test eklendi          |
 | 9   | Düşük | UI (balon)        | "Cold Feet" balonu StrictMode'da iki kez sayılıyor, Geri Al'dan sonra tekrar çıkıyor | Düzeltildi (test yok, bkz. madde) |
+| 10  | Düşük | AI (erime)        | "Kesin sonuç" bir eşikle tahmin ediliyor (WIN − 500); iç içe şansla yanlış olabilir  | Düzeltildi, test eklendi          |
+| 11  | Düşük | Worker            | Worker'da bir hata oyunu sonsuza dek "düşünüyor"da bırakıyor                         | Düzeltildi, test eklendi          |
 
 ## Hatalar
 
@@ -165,18 +167,40 @@ bölümdedir. Satır numaraları düzeltmeden önceki koda (`888d61d`) göredir.
 - **Test:** Yok. Davranış React effect zamanlamasına bağlı ve projede DOM test ortamı yok.
   Elle kontrol edildi.
 
+### 10. Expectiminimax "kesin sonucu" bir eşikten tahmin ediyor
+
+- **Nerede:** `src/ai/expectiminimax.ts` (`expectiDeepening`), `src/ui/components/MindPanel.tsx`.
+- **Ne oluyor:** |değer| > WIN − 500 olunca sonuç "kesin" sayılıyor, derinleşme duruyor ve
+  Zihin Paneli "+∞" gösteriyordu. Ama değer bir ortalama: iç içe iki üç erime olayında bir
+  kaybın olasılığı %1'in altına inebilir, o zaman %99 kazanç da eşiği geçer. 182 rastgele
+  "eşik üstü" geç oyun pozisyonunda bu karışık durum hiç görülmedi; yani pratikte nadir, ama
+  kural tanım olarak yanlıştı.
+- **Düzeltme:** Değer ±WIN/2'yi geçince aynı derinlikte ikinci bir arama yapılıyor: şans
+  düğümleri ortalama yerine kazanıyor görünen taraf için **en kötü** erimeyi alıyor
+  (`chance: 'min' | 'max'`). O arama da kazanç (kayıp) diyorsa sonuç her erimede geçerlidir:
+  `certain = true`, derinleşme durur, panel ±∞ gösterir. Değilse arama derinleşmeye devam eder
+  ve panel "≈% kazanma ihtimali" gösterir. Kontrol yalnız karar anında çalışır, maliyeti küçük.
+- **Test:** `tests/certain.test.ts`: `chance: min/max` düz tanıma eşit; 60 geç oyun
+  pozisyonunda `certain`, "en kötü erimede de kazanıyor mu" tanımıyla birebir aynı; erken durma
+  yalnız kesin sonuçta.
+
+### 11. Worker'da bir hata oyunu sonsuza dek "düşünüyor"da bırakıyor
+
+- **Nerede:** `src/ai/ai.worker.ts`, `src/state/aiClient.ts`, `src/state/gameStore.ts` (`runAI`).
+- **Ne oluyor:** Aramada bir istisna olursa worker hiç cevap vermiyor, `requestSearch` sözü hiç
+  sonuçlanmıyor ve AI sırası sonsuza dek "düşünüyor" kalıyordu. Sadece reddetmek de yetmezdi:
+  aynı arama yeniden istenir ve yine çökerdi.
+- **Düzeltme:** Worker aramayı `try/catch` içinde çalıştırıp `error` mesajı yollar; istemci
+  ayrıca `onerror` / `onmessageerror` dinler. Üçü de `SearchFailed` ile reddeder ve worker'ı
+  atar (sonraki istek temiz bir worker açar). `runAI` bu durumda aramayı tekrar istemez; ana
+  thread'de küçük bir yedek arama (`src/ai/fallback.ts`: derinlik 2, E1; o da hata verirse ilk
+  yasal hamle) ile bir hamle oynar ve konsola hatayı yazar. Oyun devam eder.
+- **Test:** `tests/certain.test.ts`: yedek hamle her zaman yasal; başarısız bir arama hamle
+  oynatıyor ve `thinking` kapanıyor. Ayrıca tarayıcıda gerçek worker'a geçersiz seviye verilerek
+  denendi: `SearchFailed` geldi, yedek hamle oynandı.
+
 ## Doğrulanamayan şüpheler ve bilinen sınırlar (düzeltilmedi)
 
-- **Expectiminimax'ta erken durma eşiği.** `expectiDeepening` |değer| > WIN − 500 olunca
-  sonucu "kesin" sayıp derinleşmeyi bırakır (`src/ai/expectiminimax.ts:220`). İç içe şans
-  düğümlerinde bir yolun olasılığı %1'in altına inebilir. O zaman %99 kazanç + %1 belirsizlik
-  de eşiği geçer ve "+∞" gösterilir (Zihin Paneli aynı eşiği kullanır). Pratikte yalnızca
-  zaten neredeyse kazanılmış pozisyonlarda daha az düşünmek demektir. Doğru çözüm, her
-  değerin "kanıtlı alt/üst sınır" olup olmadığını taşımaktır. Bu, arama koduna büyük bir
-  değişiklik olduğu için yapılmadı.
-- **Worker hatası.** Worker içindeki bir istisna `requestSearch` sözünü hiç sonuçlandırmaz.
-  Reddetmek, AI effect'inin aramayı sonsuz döngüde yeniden başlatmasına yol açardı.
-  Bilinen tek tetikleyici Hata 8'deki geçersiz seviyeydi ve o kapandı.
 - **TT hash'i çatlak / `meltPending` bilgisini içermiyor.** Erime modunda TT kullanılmadığı
   için bugün hata değil. Erimeye TT eklenirse hash'e bu bilgi de eklenmeli.
 - **Hash çakışması.** 52 bitlik Zobrist anahtarında çakışma bir TT girdisinin `bestMove`'unu
@@ -188,6 +212,6 @@ bölümdedir. Satır numaraları düzeltmeden önceki koda (`888d61d`) göredir.
 
 - Tüm kontroller geçiyor: `npx tsc -b`, `npm run lint`,
   `npx prettier --check src tests docs README.md`, `npm test`, `npm run build`.
-- Test sayısı **65 → 76**. Yeni dosya `tests/debug.test.ts`: yukarıdaki regresyon testleri
+- Test sayısı **65 → 76**, açık kalan iki madde (10, 11) kapatılınca **80**. Yeni dosya `tests/debug.test.ts`: yukarıdaki regresyon testleri
   ve küçük bir fuzz paketi (motor değişmezleri, alpha-beta / ID = minimax, expectiminimax =
   tanım).

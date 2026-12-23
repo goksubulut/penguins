@@ -77,4 +77,9 @@ export interface RootResult {
   pv: Move[];
   /** Value of every root child in search order (needed for Yavru's random tie-break). */
   rootChildren: { move: Move; value: number }[];
+  /**
+   * Expectiminimax only: the result is certain, i.e. that side wins (or loses) whatever
+   * the melts do. Averages near ±WIN are not enough to say that.
+   */
+  certain?: boolean;
 }

@@ -14,3 +14,4 @@ export * from './tree';
 export * from './ghosts';
 export * from './expectiminimax';
 export * from './mcts';
+export * from './fallback';

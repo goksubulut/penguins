@@ -19,6 +19,15 @@ function getWorker(): Worker {
 
 export class SearchCancelled extends Error {}
 
+/** The search threw, or the worker itself crashed: the caller has to move some other way. */
+export class SearchFailed extends Error {}
+
+/** Drop the worker after a crash; the next request starts a fresh one. */
+function dropWorker(): void {
+  worker?.terminate();
+  worker = null;
+}
+
 export function requestSearch(
   state: GameState,
   level: LevelId,
@@ -37,7 +46,25 @@ export function requestSearch(
       else if (m.type === 'result') {
         pending = null;
         resolve(m.result);
+      } else if (m.type === 'error') {
+        pending = null;
+        dropWorker();
+        reject(new SearchFailed(m.message));
       }
+    };
+    // The worker script failed to load or crashed outside the search's own try/catch.
+    w.onerror = (ev: ErrorEvent) => {
+      ev.preventDefault();
+      if (pending?.id !== id) return;
+      pending = null;
+      dropWorker();
+      reject(new SearchFailed(ev.message || 'AI worker crashed'));
+    };
+    w.onmessageerror = () => {
+      if (pending?.id !== id) return;
+      pending = null;
+      dropWorker();
+      reject(new SearchFailed('AI worker message could not be read'));
     };
     w.postMessage({ type: 'search', id, state, level, traceMode, seed } satisfies ToWorker);
   });

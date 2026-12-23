@@ -358,6 +358,7 @@ export function GameScreen() {
                 : null
             }
             algorithm={g.lastSearch?.algorithm ?? null}
+            certain={g.lastSearch?.certain}
             mcts={g.lastSearch?.mcts ?? null}
             size={s.size}
             heat={showHeat}
