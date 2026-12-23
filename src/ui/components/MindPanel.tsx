@@ -36,6 +36,8 @@ interface Props {
   /** Summary trace of the last search + the move played (tree, layer 2). */
   tree: { key: number; trace: TraceEvent[]; played: Move | null } | null;
   onPreview: (moves: Move[] | null) => void;
+  /** Expectiminimax: the result is certain whatever the melts do (shown as ±∞). */
+  certain?: boolean;
   /** Which algorithm produced the last search. */
   algorithm: AlgorithmUsed | null;
   /** MCTS root statistics of the last search. */
@@ -56,6 +58,7 @@ export function MindPanel({
   tree,
   onPreview,
   algorithm,
+  certain,
   mcts,
   size,
   heat,
@@ -63,8 +66,9 @@ export function MindPanel({
 }: Props) {
   const isMcts = algorithm === 'mcts';
   const isExpecti = algorithm === 'expectiminimax';
-  // Expectiminimax values are averages: only a value near ±WIN is a certain result.
-  const decisive = value !== null && Math.abs(value) > (isExpecti ? WIN - 500 : WIN / 2);
+  // Expectiminimax values are averages: a value near ±WIN can still be a mix, so only a
+  // result the search proved certain (whatever the melts do) is shown as ±∞.
+  const decisive = value !== null && (isExpecti ? !!certain : Math.abs(value) > WIN / 2);
   const mixed = isExpecti && value !== null && !decisive && Math.abs(value) > 100;
   const n0 = (n: number) => fmt(Math.round(n));
   const status = thinking ? 'thinking' : stats ? 'ready' : 'idle';

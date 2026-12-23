@@ -22,6 +22,8 @@ export interface SearchResult {
   trace: TraceEvent[];
   traceOverflow: boolean;
   algorithm: AlgorithmUsed;
+  /** Expectiminimax only: the result holds whatever the melts do (see RootResult). */
+  certain?: boolean;
   /** MCTS only: playouts and win rate of every root move. */
   mcts?: { winRate: number; children: MctsChild[] };
 }
@@ -131,5 +133,6 @@ export function search(req: SearchRequest): SearchResult {
     trace: trace.events,
     traceOverflow: trace.overflow,
     algorithm,
+    ...(res.certain !== undefined ? { certain: res.certain } : {}),
   };
 }

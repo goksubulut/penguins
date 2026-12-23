@@ -292,7 +292,7 @@ pozisyonunda sıralamasız alpha-beta hiç budayamaz; "Move ordering" açılınc
 
 ## 6. Test
 
-`npm test`: 65 Vitest testi.
+`npm test`: 80 Vitest testi.
 
 - **Motor:** başlangıçta 17 yasal hamle, engeller, `result`'ın eski durumu değiştirmemesi, terminal ve
   utility, hash tutarlılığı, 1.000 rastgele oyunun N² − 2 hamle içinde bitmesi.

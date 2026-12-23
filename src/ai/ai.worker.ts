@@ -30,6 +30,7 @@ export interface CompareSide {
 export type FromWorker =
   | { type: 'progress'; id: number; depth: number; stats: SearchStats; best: Move | null }
   | { type: 'result'; id: number; result: SearchResult }
+  | { type: 'error'; id: number; message: string }
   | { type: 'compared'; id: number; minimax: CompareSide; alphabeta: CompareSide };
 
 const post = (m: FromWorker) => postMessage(m);
@@ -52,13 +53,20 @@ onmessage = (ev: MessageEvent<ToWorker>) => {
     post({ type: 'compared', id: msg.id, minimax: run('minimax'), alphabeta: run('alphabeta') });
     return;
   }
-  const result = search({
-    state: msg.state,
-    level: LEVELS[msg.level],
-    traceMode: msg.traceMode,
-    seed: msg.seed,
-    onProgress: (depth, stats, best) =>
-      post({ type: 'progress', id: msg.id, depth, stats: { ...stats }, best }),
-  });
-  post({ type: 'result', id: msg.id, result });
+  // A search that throws must still answer, or the game would wait on "thinking" forever.
+  try {
+    const level = LEVELS[msg.level];
+    if (!level) throw new Error(`unknown level: ${String(msg.level)}`);
+    const result = search({
+      state: msg.state,
+      level,
+      traceMode: msg.traceMode,
+      seed: msg.seed,
+      onProgress: (depth, stats, best) =>
+        post({ type: 'progress', id: msg.id, depth, stats: { ...stats }, best }),
+    });
+    post({ type: 'result', id: msg.id, result });
+  } catch (e) {
+    post({ type: 'error', id: msg.id, message: e instanceof Error ? e.message : String(e) });
+  }
 };

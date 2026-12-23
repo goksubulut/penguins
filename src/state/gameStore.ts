@@ -17,7 +17,8 @@ import {
 } from '../engine';
 import { ghostSequences } from '../ai/ghosts';
 import { ghostTimeline, type GhostSpeed, type GhostTimeline } from './ghostTimeline';
-import { cancelSearch, requestSearch, resetAI, SearchCancelled } from './aiClient';
+import { cancelSearch, requestSearch, resetAI, SearchCancelled, SearchFailed } from './aiClient';
+import { fallbackMove } from '../ai/fallback';
 
 export type Screen = 'menu' | 'game' | 'training';
 /** ai = you vs the AI, hotseat = two humans, arena = AI vs AI (you watch). */
@@ -335,7 +336,15 @@ export const useGame = create<GameStore>((set, get) => ({
       }));
       get().playMove(res.move);
     } catch (e) {
-      if (!(e instanceof SearchCancelled)) throw e;
+      if (e instanceof SearchCancelled) return;
+      if (!(e instanceof SearchFailed)) throw e;
+      // The worker crashed: play a simple legal move instead of waiting forever (and
+      // instead of asking the same crashing search again). The panel keeps no search.
+      console.error('AI search failed, playing a fallback move:', e.message);
+      if (get().gameId !== gameId) return;
+      const move = fallbackMove(view);
+      set({ thinking: false, progress: null });
+      if (move) get().playMove(move);
     } finally {
       if (get().gameId === gameId) set({ thinking: false });
     }
