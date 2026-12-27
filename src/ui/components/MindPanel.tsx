@@ -18,7 +18,7 @@ import { requestCompare } from '../../state/aiClient';
 import type { AlgorithmUsed } from '../../ai/search';
 import type { MctsChild } from '../../ai/mcts';
 import { coordName } from '../../engine';
-import { winChance } from '../strings';
+import { fmtScore, winChance } from '../strings';
 
 const fmt = (n: number) => n.toLocaleString('tr-TR');
 const fmtSec = (ms: number) =>
@@ -162,11 +162,7 @@ export function MindPanel({
         <div className="score">
           <span className="score-label">{S.mind.score}</span>
           <span className={`score-value ${value > 0 ? 'pos' : value < 0 ? 'neg' : ''}`}>
-            {decisive
-              ? value > 0
-                ? '+∞'
-                : '−∞'
-              : `${value > 0 ? '+' : ''}${Math.round(value * 10) / 10}`}
+            {decisive ? (value > 0 ? '+∞' : '−∞') : fmtScore(value)}
           </span>
           <span className="score-comment">{S.mind.comment(value, decisive)}</span>
         </div>

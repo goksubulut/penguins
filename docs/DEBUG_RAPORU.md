@@ -215,3 +215,22 @@ bölümdedir. Satır numaraları düzeltmeden önceki koda (`888d61d`) göredir.
 - Test sayısı **65 → 76**, açık kalan iki madde (10, 11) kapatılınca **80**. Yeni dosya `tests/debug.test.ts`: yukarıdaki regresyon testleri
   ve küçük bir fuzz paketi (motor değişmezleri, alpha-beta / ID = minimax, expectiminimax =
   tanım).
+
+## İkinci tur: her modu tarayıcıda baştan sona oynama
+
+Playwright ile 24 tam oyun oynandı: dört seviye × Klasik/Erime × ilk hamle Ben/AI (16 oyun),
+iki kişilik (4) ve AI vs AI (4), 6×6–9×9 tahtalarda. Hamleler gerçek tıklamayla yapıldı ve her
+hamlede ekrandaki hamle sayısı, işaretli karolar ve kırık karolar oyun durumuyla karşılaştırıldı.
+Eğitim Modu'nda dört pozisyon, iki algoritma, iki derinlik ve sıralama açık/kapalı denendi.
+Kural hatası, donma ya da konsol hatası **çıkmadı**. Bulunan ve düzeltilenler:
+
+| #   | Önem  | Alan        | Hata                                                                                               | Test                         |
+| --- | ----- | ----------- | -------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 12  | Orta  | AI vs AI    | Arama ağacı, MCTS listesi ve ısı haritası oyun sürerken görünmüyor (mavi hemen düşünmeye başlıyor) | Tarayıcıda denendi           |
+| 13  | Orta  | Eğitim Modu | Budanan düğüm için "kesin değeri" deniyor, oysa bu yalnız bir sınır (en fazla / en az)             | `tests/training.test.ts`     |
+| 14  | Orta  | Eğitim Modu | "Move ordering" tıklandıktan sonra →, ←, Home, End çalışmıyor                                      | `tests/debug.test.ts`        |
+| 15  | Düşük | Eğitim Modu | Açıklama "en fazla −1 (β=+1)" gibi güncellenmemiş α/β yazıyor; "sonraki pozisyonuna" yazımı        | Elle okundu                  |
+| 16  | Düşük | Eğitim Modu | "Kötü sıralama" açıklaması yalnız derinlik 2'de doğru                                              | Metin                        |
+| 17  | Düşük | AI vs AI    | İki taraf aynı seviyedeyken kimin kazandığı anlaşılmıyor; artık renk yazıyor                       | Tarayıcıda denendi           |
+| 18  | Düşük | Pencereler  | Tab tuşu odağı pencerenin arkasındaki sayfaya kaçırıyor                                            | Tarayıcıda denendi           |
+| 19  | Düşük | Metin       | Puan "-0.5" yazılıyor (ağaçta "−0,5"); büyük harfte "PENGUİN"                                      | `tests/debug.test.ts` (puan) |

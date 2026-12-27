@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { buildTree } from '../../ai/tree';
 import { isTerminal, type Player } from '../../engine';
 import { useGame } from '../../state/gameStore';
-import { explain } from '../../training/explain';
+import { boundsOf, explain } from '../../training/explain';
 import { TRAINING_POSITIONS } from '../../training/positions';
 import { pathsFromRoot, snapshotAt, stateAt } from '../../training/replay';
 import { runTraining, type Algorithm } from '../../training/run';
@@ -60,6 +60,7 @@ export function TrainingScreen() {
   const last = total - 1;
   const snap = useMemo(() => snapshotAt(run.events, step), [run, step]);
   const { nodes } = useMemo(() => buildTree(run.events), [run]);
+  const bounds = useMemo(() => boundsOf(run.events), [run]);
   const paths = useMemo(() => pathsFromRoot(run.events), [run]);
 
   // ▶ Play
@@ -115,6 +116,7 @@ export function TrainingScreen() {
         kindOf: (id) => nodes.get(id)!.kind,
         moveOf: (id) => nodes.get(id)!.move,
         isRoot: (id) => nodes.get(id)!.depth === 0,
+        boundOf: (id) => bounds.get(id),
       })
     : '';
 

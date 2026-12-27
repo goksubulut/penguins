@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEVELS } from '../../ai/levels';
+import { LEVELS, type LevelId } from '../../ai/levels';
 import { coordName, idx, isTerminal, loserOf, type Player } from '../../engine';
 import { current, slideMs, undoTarget, useGame } from '../../state/gameStore';
 import { Board } from '../components/Board';
@@ -8,7 +8,7 @@ import { GhostMoves } from '../components/GhostLayer';
 import { GhostArrows, GhostReplay } from '../components/GhostReplay';
 import { useGhostFrame } from '../components/useGhostFrame';
 import { ghostCrackSet, ghostFrameMoves } from '../components/ghostUtil';
-import type { Move } from '../../engine';
+import type { GameState, Move } from '../../engine';
 import { IconButton } from '../components/IconButton';
 import { MindPanel } from '../components/MindPanel';
 import { Modal } from '../components/Modal';
@@ -19,6 +19,13 @@ import { assetUrl } from '../assets/manifest';
 import { LEVEL_TEXT, S } from '../strings';
 
 const tileName = (i: number, n: number) => coordName({ r: Math.floor(i / n), c: i % n });
+
+/** The winner's level; two sides at the same level are told apart by colour. */
+const arenaWinnerName = (w: Player, blue: LevelId, red: LevelId): string => {
+  const t = LEVEL_TEXT[w === 'blue' ? blue : red];
+  const side = blue === red ? ` (${w === 'blue' ? S.menu.arenaBlue : S.menu.arenaRed})` : '';
+  return `${t.emoji} ${t.name}${side}`;
+};
 
 type EndPhase = 'none' | 'panic' | 'fall' | 'modal';
 const PANIC_MS = 1400;
@@ -37,6 +44,9 @@ export function GameScreen() {
   };
   const arena = g.opponent === 'arena';
   const level = LEVELS[g.level];
+  // The Mind Panel shows red's search only. In the arena blue thinks right after red moves,
+  // so red's last result has to stay visible while blue is thinking.
+  const panelThinking = g.thinking && s.toMove === 'red';
   const melt = !!s.cracked;
   const pending = !!s.meltPending && !terminal;
 
@@ -178,7 +188,7 @@ export function GameScreen() {
   const [showHeat, setShowHeat] = useState(false);
   const mctsRoot = g.lastSearch?.mcts;
   let heatMap: Map<number, number> | null = null;
-  if (showHeat && mctsRoot && !thinking) {
+  if (showHeat && mctsRoot && !panelThinking) {
     const total = mctsRoot.children.reduce((a, c) => a + c.visits, 0) || 1;
     heatMap = new Map(
       mctsRoot.children.map((c) => [idx(c.move.to.r, c.move.to.c, s.size), c.visits / total]),
@@ -186,8 +196,11 @@ export function GameScreen() {
   }
 
   // Hovering a tree node previews it on the position the AI was thinking about.
-  const [preview, setPreview] = useState<Move[] | null>(null);
-  const previewRoot = preview && g.lastSearchState && !thinking ? g.lastSearchState : null;
+  // It is tied to that position: when the tree unmounts under the mouse there is no
+  // mouseleave, and the old moves must not be drawn on the next search's position.
+  const [hovered, setHovered] = useState<{ moves: Move[]; root: GameState | null } | null>(null);
+  const preview = hovered && hovered.root === g.lastSearchState ? hovered.moves : null;
+  const previewRoot = preview && !panelThinking ? g.lastSearchState : null;
 
   // Layer 3: ghost replay of the real search before the AI's move.
   const ghost = g.ghost;
@@ -340,7 +353,7 @@ export function GameScreen() {
           <MindPanel
             stats={g.lastSearch?.stats ?? null}
             value={g.lastSearch?.value ?? null}
-            thinking={thinking}
+            thinking={panelThinking}
             liveDepth={g.progress?.depth ?? null}
             showTT={level.tt && canCompare}
             history={g.aiMoves}
@@ -368,7 +381,7 @@ export function GameScreen() {
                 ? { key: g.aiMoves.length, trace: g.lastSearch.trace, played: g.lastSearch.move }
                 : null
             }
-            onPreview={setPreview}
+            onPreview={(m) => setHovered(m && { moves: m, root: g.lastSearchState })}
           />
         )}
       </main>
@@ -379,9 +392,7 @@ export function GameScreen() {
           hotseat={hotseat || arena}
           winnerName={
             arena
-              ? LEVEL_TEXT[loser === 'blue' ? g.level : g.prefs.blueLevel].emoji +
-                ' ' +
-                LEVEL_TEXT[loser === 'blue' ? g.level : g.prefs.blueLevel].name
+              ? arenaWinnerName(loser === 'blue' ? 'red' : 'blue', g.prefs.blueLevel, g.level)
               : null
           }
           sank={!!s.sunk}

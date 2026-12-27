@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildTree } from '../src/ai';
-import { explain } from '../src/training/explain';
+import { buildTree, evaluate, minimax } from '../src/ai';
+import { boundsOf, explain } from '../src/training/explain';
 import { TRAINING_POSITIONS } from '../src/training/positions';
 import { pathsFromRoot, snapshotAt, stateAt } from '../src/training/replay';
 import { runTraining } from '../src/training/run';
@@ -87,5 +87,45 @@ describe('training replay', () => {
     const run = runTraining(p.state, 'alphabeta', 3, false);
     for (const path of pathsFromRoot(run.events).values())
       expect(() => stateAt(p.state, path)).not.toThrow();
+  });
+});
+
+describe('exact values and bounds (slides 10–13)', () => {
+  it('every node not marked as a bound has its minimax value; bounds hold', () => {
+    let marked = 0;
+    for (const p of TRAINING_POSITIONS)
+      for (const depth of [2, 3])
+        for (const ordering of [false, true]) {
+          const { events } = runTraining(p.state, 'alphabeta', depth, ordering);
+          const bounds = boundsOf(events);
+          const paths = pathsFromRoot(events);
+          for (const n of buildTree(events).nodes.values()) {
+            if (n.reason !== null) continue;
+            const s = stateAt(p.state, paths.get(n.id)!);
+            const exact = minimax(s, { depth: depth - n.depth, evaluator: evaluate('E1') }).value;
+            const b = bounds.get(n.id);
+            if (b) marked++;
+            if (b === 'atMost') expect(exact).toBeLessThanOrEqual(n.value!);
+            else if (b === 'atLeast') expect(exact).toBeGreaterThanOrEqual(n.value!);
+            else expect(n.value).toBe(exact);
+          }
+        }
+    expect(marked).toBeGreaterThan(0);
+  });
+
+  it('the pruned node of slide 11 is explained as a bound, not as exact', () => {
+    const { events } = runTraining(pos('slide11').state, 'alphabeta', 2, false);
+    const { root, nodes } = buildTree(events);
+    const c = root!.children[1];
+    const exit = events.find((e) => e.type === 'exit' && e.nodeId === c.id)!;
+    const bounds = boundsOf(events);
+    const text = explain(exit, {
+      kindOf: (id) => nodes.get(id)!.kind,
+      moveOf: (id) => nodes.get(id)!.move,
+      isRoot: (id) => nodes.get(id)!.depth === 0,
+      boundOf: (id) => bounds.get(id),
+    });
+    expect(text).toContain('en fazla');
+    expect(text).not.toContain('Bu düğümün kesin değeri');
   });
 });

@@ -41,7 +41,8 @@ export const TRAINING_POSITIONS: TrainingPosition[] = [
     // Plain alpha-beta prunes nothing here; with move ordering pruning appears (slide 14).
     id: 'bad-order',
     name: 'Kötü sıralama',
-    description: 'Sıralamasız alpha-beta hiç budayamaz. "Move ordering"i aç ve farkı gör.',
+    description:
+      'Derinlik 2\'de sıralamasız alpha-beta hiç budayamaz. "Move ordering"i aç ve farkı gör.',
     state: makeState(4, c(1, 3), c(2, 3), 'red', [c(2, 1), c(2, 2), c(3, 3)]),
     depth: 2,
   },

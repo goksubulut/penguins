@@ -46,6 +46,12 @@ export const LEVEL_MELT_ALGO: Record<LevelId, string> = {
 export const winChance = (v: number, win = 10_000): number =>
   Math.max(0, Math.min(1, (v / win + 1) / 2));
 
+/** +1,5 / −0,5 / 0: decimal comma and minus sign like the search tree below it. */
+export const fmtScore = (v: number): string => {
+  const r = Math.round(v * 10) / 10;
+  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toLocaleString('tr-TR')}`;
+};
+
 export const S = {
   menu: {
     kicker: 'SENG 465 · Adversarial Search',
