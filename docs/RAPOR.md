@@ -239,26 +239,29 @@ korundu. Daha kesin bir sonuç için oyun sayısını artırmak gerekir (`npm ru
 
 ### 4.4 AI vs AI: MCTS ile alpha-beta (`npm run arena`)
 
-Her eşleşmede 10 oyun; iki taraf da oyunların yarısına başlar, süre limitli seviyeler 1,5 sn düşünür.
-Erime modunda zarlar oyun başına sabit tohumla atılır. Sonuçlar `docs/arena.csv` dosyasında.
+Her eşleşmede 10 oyun, Erime modundaki Fok – İmparator eşleşmesinde 40 oyun; iki taraf da oyunların
+yarısına başlar, süre limitli seviyeler 1,5 sn düşünür. Erime modunda zarlar oyun başına sabit tohumla
+atılır. Sonuçlar oyunun son sürümüyle alındı ve `docs/arena.csv` dosyasında. Arama süreyle sınırlı
+olduğu için tekrarlar birebir aynı sonucu vermeyebilir.
 
-| Eşleşme                   | Mod    | Tahta | Sonuç | Ortalama hamle |
-| ------------------------- | ------ | ----- | ----- | -------------- |
-| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1 | 35,6           |
-| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3 | 27,7           |
-| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9 | 32,4           |
-| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 3 – 7 | 31,8           |
-| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 1 – 9 | 58,0           |
-| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1 | 27,4           |
+| Eşleşme                   | Mod    | Tahta | Sonuç   | Ortalama hamle |
+| ------------------------- | ------ | ----- | ------- | -------------- |
+| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1   | 34,8           |
+| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3   | 29,0           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9   | 33,0           |
+| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 17 – 23 | 30,3           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 0 – 10  | 55,1           |
+| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1   | 27,2           |
 
 - **Fok, Penguen'i iki modda da yener.** 4 hamle derinliğe sabitlenmiş alpha-beta, kendi ufkunun
   ötesini hiç göremez; MCTS ise her simülasyonda oyunu sonuna kadar oynar.
 - **İmparator, Fok'u yener.** İyi bir değerlendirme fonksiyonu (E4, bölge BFS'i) ile yapılan derin
   alpha-beta araması, bu tahta boyutunda rastgele simülasyonlardan daha güvenilir bir bilgi.
-- **Büyük tahta sonucu değiştirmez.** 9×9'da oyun neredeyse iki kat uzar (58 hamle), sonuç yine
-  1 – 9.
-- **Şans farkı küçültür.** Erime modunda Fok İmparator'a karşı daha çok kazanır (10 oyunluk küçük
-  bir örneklem, eğilim olarak okunmalı). Zar iki tarafın da hesabını bozar; expectiminimax şans
+- **Büyük tahta sonucu değiştirmez.** 9×9'da oyun belirgin biçimde uzar (55 hamle), İmparator
+  10 oyunun hepsini kazanır.
+- **Şans farkı küçültür.** Erime modunda Fok İmparator'a karşı 40 oyunun 17'sini kazanır (%43; klasik
+  modda 10'da 1). İmparator 23 – 17 önde, ama bu fark 40 oyunla kesin bir üstünlük sayılmaz; 10 oyunluk
+  sonuçlar da eğilim olarak okunmalı. Zar iki tarafın da hesabını bozar; expectiminimax şans
   düğümleri yüzünden aynı sürede daha sığ arar, MCTS ise şansı simülasyonlarında doğal olarak örnekler.
 
 ## 5. AI'ın düşüncesini görünür yapan katmanlar
@@ -292,7 +295,7 @@ pozisyonunda sıralamasız alpha-beta hiç budayamaz; "Move ordering" açılınc
 
 ## 6. Test
 
-`npm test`: 80 Vitest testi.
+`npm test`: 84 Vitest testi.
 
 - **Motor:** başlangıçta 17 yasal hamle, engeller, `result`'ın eski durumu değiştirmemesi, terminal ve
   utility, hash tutarlılığı, 1.000 rastgele oyunun N² − 2 hamle içinde bitmesi.
