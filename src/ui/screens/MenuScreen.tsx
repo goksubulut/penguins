@@ -205,7 +205,9 @@ function LevelRow(props: { id: LevelId; algo: string; selected: boolean; onPick:
 export function HowTo({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} label={S.howto.title} size="wide">
-      <p className="modal-eyebrow">{GAME_NAME}</p>
+      <p className="modal-eyebrow" lang="en">
+        {GAME_NAME}
+      </p>
       <h2>{S.howto.title}</h2>
       <ol className="howto-steps">
         {S.howto.steps.map((text, i) => {

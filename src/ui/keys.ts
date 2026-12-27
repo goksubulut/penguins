@@ -5,13 +5,15 @@ interface KeyTarget {
 }
 
 /**
- * True when the focused element handles `key` itself: form controls keep all their keys
- * (the range input already steps on ←/→, a select changes its value), and Space presses
- * a focused button.
+ * True when the focused element handles `key` itself: a text field or select keeps all its
+ * keys, the range input keeps the keys that move it, and Space presses a focused button or
+ * checkbox. A checkbox keeps the focus after a click, so the other shortcuts must still work.
  */
 export function controlOwnsKey(target: EventTarget | KeyTarget | null, key: string): boolean {
   const t = target as KeyTarget | null;
   if (!t?.closest) return false;
+  if (t.closest('input[type="checkbox"]')) return key === ' ';
+  if (t.closest('input[type="range"]')) return key !== ' ';
   if (t.closest('input, select, textarea, [contenteditable="true"]')) return true;
   return key === ' ' && !!t.closest('button, [role="button"]');
 }

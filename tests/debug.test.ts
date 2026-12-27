@@ -1,4 +1,5 @@
 // Regression tests for the bugs in docs/DEBUG_RAPORU.md.
+import { fmtScore } from '../src/ui/strings';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -182,15 +183,30 @@ describe('store bugs', () => {
 });
 
 describe('bug 4: training shortcuts leave focused controls alone', () => {
-  const el = (match: string[]) => ({
-    closest: (sel: string) => (match.some((m) => sel.includes(m)) ? {} : null),
+  const el = (tag: string) => ({
+    closest: (sel: string) => (sel.split(', ').includes(tag) ? {} : null),
   });
   it('ignores keys on inputs and Space on buttons', () => {
-    expect(controlOwnsKey(el(['input']), 'ArrowRight')).toBe(true);
-    expect(controlOwnsKey(el(['button']), ' ')).toBe(true);
-    expect(controlOwnsKey(el(['button']), 'ArrowRight')).toBe(false);
-    expect(controlOwnsKey(el([]), ' ')).toBe(false);
+    expect(controlOwnsKey(el('input'), 'ArrowRight')).toBe(true);
+    expect(controlOwnsKey(el('button'), ' ')).toBe(true);
+    expect(controlOwnsKey(el('button'), 'ArrowRight')).toBe(false);
+    expect(controlOwnsKey(el('div'), ' ')).toBe(false);
     expect(controlOwnsKey(null, ' ')).toBe(false);
+  });
+  it('a focused checkbox keeps only Space, a range input everything but Space', () => {
+    const box = el('input[type="checkbox"]');
+    expect(controlOwnsKey(box, ' ')).toBe(true);
+    for (const k of ['ArrowRight', 'ArrowLeft', 'Home', 'End'])
+      expect(controlOwnsKey(box, k)).toBe(false);
+    const range = el('input[type="range"]');
+    expect(controlOwnsKey(range, 'ArrowRight')).toBe(true);
+    expect(controlOwnsKey(range, ' ')).toBe(false);
+  });
+});
+
+describe('score format', () => {
+  it('uses the decimal comma and a real minus sign', () => {
+    expect([1.5, -0.5, 0, -0.04, 4].map(fmtScore)).toEqual(['+1,5', '−0,5', '0', '0', '+4']);
   });
 });
 

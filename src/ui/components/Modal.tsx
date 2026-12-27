@@ -25,6 +25,25 @@ export function Modal({ children, onClose, label, size = 'default', className }:
     (first ?? ref.current)?.focus({ preventScroll: true });
     return () => opener?.focus?.({ preventScroll: true });
   }, []);
+  // Tab stays inside the dialog: the page behind it must not be reachable (aria-modal).
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => {
+      const box = ref.current;
+      if (e.key !== 'Tab' || !box) return;
+      const items = [
+        ...box.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input'),
+      ].filter((el) => el.tabIndex >= 0);
+      if (items.length === 0) return;
+      const at = document.activeElement as HTMLElement | null;
+      const inside = !!at && at !== box && box.contains(at);
+      const edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (inside && at !== edge) return;
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+    };
+    window.addEventListener('keydown', onTab);
+    return () => window.removeEventListener('keydown', onTab);
+  }, []);
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => {
