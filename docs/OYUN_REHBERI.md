@@ -95,7 +95,7 @@ da görünür (💧), yani oyun hâlâ **tam bilgili**dir; değişen tek şey **
 ### 2.3 Tahta boyutları (6–9)
 
 Tahta büyüdükçe dallanma çarpanı ve oyun uzunluğu artar. Arena verisine göre Fok–İmparator
-eşleşmesi 7×7'de ortalama 32,4 hamle, 9×9'da 58,0 hamle sürüyor (`docs/arena.csv`). Sabit
+eşleşmesi 7×7'de ortalama 33,0 hamle, 9×9'da 55,1 hamle sürüyor (`docs/arena.csv`). Sabit
 derinlikli seviyeler büyük tahtada aynı derinliğe bakar ama daha uzun sürer; zaman limitli
 seviyeler (İmparator, Fok) aynı sürede daha sığ bakar.
 
@@ -528,16 +528,16 @@ kazandı; süre limitinin en fazla aşımı 28 ms.
 
 #### AI vs AI arenası (`npm run arena`, `docs/arena.csv`)
 
-Her eşleşme 10 oyun; iki taraf da oyunların yarısına başlar.
+Her eşleşme 10 oyun (Erime modunda Fok – İmparator 40 oyun); iki taraf da oyunların yarısına başlar.
 
-| Eşleşme                   | Mod    | Tahta | Sonuç | Ortalama hamle |
-| ------------------------- | ------ | ----- | ----- | -------------- |
-| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1 | 35,6           |
-| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3 | 27,7           |
-| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9 | 32,4           |
-| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 3 – 7 | 31,8           |
-| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 1 – 9 | 58,0           |
-| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1 | 27,4           |
+| Eşleşme                   | Mod    | Tahta | Sonuç   | Ortalama hamle |
+| ------------------------- | ------ | ----- | ------- | -------------- |
+| 🦭 Fok – 🐧 Penguen       | Klasik | 7×7   | 9 – 1   | 34,8           |
+| 🦭 Fok – 🐧 Penguen       | Erime  | 7×7   | 7 – 3   | 29,0           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 7×7   | 1 – 9   | 33,0           |
+| 🦭 Fok – 👑 İmparator     | Erime  | 7×7   | 17 – 23 | 30,3           |
+| 🦭 Fok – 👑 İmparator     | Klasik | 9×9   | 0 – 10  | 55,1           |
+| 👑 İmparator – 🐧 Penguen | Erime  | 7×7   | 9 – 1   | 27,2           |
 
 **Neden Fok Penguen'i yeniyor?** Penguen 4 hamle derinliğe **sabitlenmiş** ve basit bir eval (E1)
 kullanıyor; 4 hamlenin ötesindeki tuzakları hiç göremez (ufuk etkisi). MCTS ise her simülasyonda
@@ -549,10 +549,10 @@ bilgi verir.
 iner (ordering + TT sayesinde) ve E4'teki **BFS bölge terimi** tam olarak "uzun vadede kimin alanı
 büyük" sorusunun iyi ve **deterministik** bir tahminidir. MCTS'in simülasyonları yarı rastgele
 olduğu için gürültülüdür; bu tahta boyutunda iyi bir eval + derin arama, gürültülü istatistikten
-daha güvenilir. 9×9'da da sonuç değişmiyor (1 – 9).
+daha güvenilir. 9×9'da da sonuç değişmiyor (0 – 10).
 
-**Neden Erime modunda fark küçülüyor?** Fok, İmparator'a karşı Klasik'te 1/10, Erime'de 3/10
-alıyor (10 oyunluk küçük örneklem, eğilim olarak okunmalı). Şans iki tarafın da hesabını bozar;
+**Neden Erime modunda fark küçülüyor?** Fok, İmparator'a karşı Klasik'te 1/10, Erime'de 17/40
+alıyor (küçük örneklem, eğilim olarak okunmalı). Şans iki tarafın da hesabını bozar;
 ayrıca expectiminimax şans düğümleri yüzünden aynı sürede **daha sığ** arar (her şans düğümü
 dallanmayı çatlak sayısı kadar çarpar ve budama şans düğümünü geçmez), MCTS ise şansı
 simülasyonlarında doğal olarak örnekler. Aynı etki Fok–Penguen'de de görülür (9 – 1 → 7 – 3):
@@ -642,7 +642,7 @@ penguins/
 │   ├── training/      Eğitim Modu: hazır pozisyonlar, tam trace ile çalıştırma, Türkçe açıklama, ağaç yerleşimi
 │   └── ui/            App, screens/ (Menü, Oyun, Eğitim), components/ (Board, MindPanel, TreeView, Penguin…),
 │                      assets/ (manifest), theme.ts, styles.css, strings.ts (bütün metinler)
-├── tests/             Vitest testleri (8 dosya, 80 test)
+├── tests/             Vitest testleri (8 dosya, 84 test)
 ├── scripts/           bench, selfplay, arena, tune, charts, assets, import_assets.py
 ├── public/assets/     oyunun kullandığı WebP/SVG dosyaları, theme.json
 ├── design/originals/  tasarımcının ham dosyaları (oyuna dahil edilmez)
@@ -702,17 +702,17 @@ sonuç store'a döner → panel, ağaç ve hayaletler trace'ten çizilir → ham
 | `npm run charts`                                                         | Rapor grafiklerini üretir → `docs/charts/*.svg`                                                    |
 | `npm run assets`                                                         | Hangi tasarım dosyaları geldi, hangileri hâlâ placeholder                                          |
 
-### 6.2 Testler (`npm test`: 8 dosya, **80 test**, hepsi geçiyor)
+### 6.2 Testler (`npm test`: 8 dosya, **84 test**, hepsi geçiyor)
 
 | Dosya                    | Test | Neyi doğrular                                                                                                                                                                                                                                                                             |
 | ------------------------ | ---: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tests/engine.test.ts`   |    9 | Başlangıçta 17 hamle, koordinat adları, kırık karo/penguen/kenar engelleri, `result`'ın yalnız başlangıç karosunu kırması ve eski durumu değiştirmemesi, terminal + utility, hash tutarlılığı, 1.000 rastgele oyunun N² − 2 hamlede bitmesi                                               |
 | `tests/ai.test.ts`       |   28 | 20 pozisyonda minimax = alpha-beta = +ordering = +ordering+TT (aynı değer); tek hamlede kazanmayı bulma ve kaybı önleme; trace tutarlılığı ve determinizm; zaman limiti (+100 ms); BFS bölgesinin simetrisi; panel sayıları = benchmark sayıları                                          |
 | `tests/melt.test.ts`     |   11 | Çatlakların simetrik yerleşimi, her tur sonunda şans olayı, batan penguenin kaybetmesi, swapColors; budamalı expectiminimax = literal EXPECTIMINIMAX; çatlaksızken = alpha-beta; kesin erimede çatlaktan kaçma; MCTS'in tek hamlede kazanmayı bulması ve iki modda yasal hamle döndürmesi |
-| `tests/training.test.ts` |   14 | Eğitim pozisyonları; "Slayt 11"de budamanın C'de olması; "Kötü sıralama"da sıralamasız budama olmaması; her pozisyon/derinlikte minimax ≥ alpha-beta ve her olayın açıklanması; geri adım = yeniden hesaplama                                                                             |
+| `tests/training.test.ts` |   16 | Eğitim pozisyonları; "Slayt 11"de budamanın C'de olması; "Kötü sıralama"da sıralamasız budama olmaması; her pozisyon/derinlikte minimax ≥ alpha-beta ve her olayın açıklanması; geri adım = yeniden hesaplama                                                                             |
 | `tests/tree.test.ts`     |    2 | Ağaçtaki yeşil yol = oynanan hamle (Penguen ve İmparator)                                                                                                                                                                                                                                 |
 | `tests/ghosts.test.ts`   |    1 | Her hayalet dizisi trace'te gerçekten var ve yasal                                                                                                                                                                                                                                        |
-| `tests/debug.test.ts`    |   11 | `docs/DEBUG_RAPORU.md`'deki hataların regresyon testleri; fuzz: rastgele oyunlarda hash/swap/bitiş değişmezleri, alpha-beta ve ID = minimax, expectiminimax = tanım                                                                                                                       |
+| `tests/debug.test.ts`    |   13 | `docs/DEBUG_RAPORU.md`'deki hataların regresyon testleri; fuzz: rastgele oyunlarda hash/swap/bitiş değişmezleri, alpha-beta ve ID = minimax, expectiminimax = tanım                                                                                                                       |
 | `tests/certain.test.ts`  |    4 | Expectiminimax'ta "kesin sonuç" tanımı (en kötü erimede de kazanç); worker hatasında yedek hamle oynanması                                                                                                                                                                                |
 
 CI (`.github/workflows/deploy.yml`) her push ve PR'da `npm ci → npm run lint → npm test → npm run
